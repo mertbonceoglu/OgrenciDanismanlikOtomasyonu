@@ -651,10 +651,17 @@ a:hover {
   color: #fff;
 }
 
+.only-print {
+  display: none !important;
+}
+
 /* Print Specific */
 @media print {
   .app-sidebar, .app-topbar, .wizard-nav, .no-print {
     display: none !important;
+  }
+  .only-print {
+    display: block !important;
   }
   .app-main {
     padding: 0 !important;
