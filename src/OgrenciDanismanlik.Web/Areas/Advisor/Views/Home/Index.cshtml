@@ -1,0 +1,161 @@
+@model OgrenciDanismanlik.Web.Areas.Advisor.Models.AdvisorDashboardViewModel
+@using OgrenciDanismanlik.Web.Infrastructure
+@{
+    ViewData["Title"] = "Danışman Masası";
+    Layout = "_Layout";
+}
+
+<!-- Advisor Header Info -->
+<div class="card-custom" style="margin-bottom: 24px; background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <h2 style="font-size: 20px; font-weight: 800; color: #0f172a;">Hoş Geldiniz, @Model.AdvisorName</h2>
+            <p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
+                🏛️ @Model.DepartmentName • Danışmanlığını yürüttüğünüz öğrencilerin listesi ve bilgi formları aşağıda yer almaktadır.
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 12px;">
+            <div style="text-align: center; padding: 10px 18px; background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-xs);">
+                <div style="font-size: 20px; font-weight: 800; color: var(--primary-600);">@Model.TotalCount</div>
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-muted);">TOPLAM ÖĞRENCİ</div>
+            </div>
+            <div style="text-align: center; padding: 10px 18px; background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-xs);">
+                <div style="font-size: 20px; font-weight: 800; color: var(--accent-emerald);">@Model.FormCompletedCount</div>
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-muted);">FORMU DOLU</div>
+            </div>
+            <div style="text-align: center; padding: 10px 18px; background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-xs);">
+                <div style="font-size: 20px; font-weight: 800; color: var(--accent-amber);">@Model.FormPendingCount</div>
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-muted);">FORM BEKLİYOR</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Reminders (if any) -->
+@if (Model.UpcomingReminders.Any())
+{
+    <div class="card-custom" style="margin-bottom: 24px; border-left: 4px solid var(--accent-amber);">
+        <div class="card-header-custom" style="margin-bottom: 12px; padding-bottom: 8px;">
+            <div class="card-title-custom" style="color: #92400e;">
+                <span>⏰</span> Yaklaşan Danışman Hatırlatmaları
+            </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            @foreach (var rem in Model.UpcomingReminders)
+            {
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #fffbeb; border-radius: var(--radius-md); border: 1px solid #fef3c7;">
+                    <div>
+                        <strong style="color: #78350f;">@rem.StudentName:</strong>
+                        <span style="color: #92400e; margin-left: 6px;">@rem.Content</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span class="badge-custom badge-warning">📅 @rem.ReminderDate.ToString("dd.MM.yyyy")</span>
+                        <a asp-area="Advisor" asp-controller="Students" asp-action="Detail" asp-route-id="@rem.StudentId" class="btn-custom btn-outline-custom btn-sm-custom" style="background: #fff;">
+                            Öğrenciye Git →
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Student Search and Table Card -->
+<div class="card-custom">
+    <div class="card-header-custom">
+        <h3 class="card-title-custom">
+            <span>👥</span> Danışmanlık Yapılan Öğrenciler (@Model.Students.Count)
+        </h3>
+
+        <!-- Search Bar -->
+        <form method="get" style="display: flex; gap: 8px;">
+            <input type="text" name="search" value="@Model.Search" placeholder="Öğrenci No veya Ad Soyad ara..." class="form-control-custom" style="width: 260px; padding: 6px 12px; font-size: 13px;" />
+            <button type="submit" class="btn-custom btn-primary-custom btn-sm-custom">Ara</button>
+            @if (!string.IsNullOrEmpty(Model.Search))
+            {
+                <a asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">Temizle</a>
+            }
+        </form>
+    </div>
+
+    <div class="table-responsive-custom">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Öğrenci</th>
+                    <th>Öğrenci No</th>
+                    <th>Sınıf / Tür</th>
+                    <th>GANO</th>
+                    <th>Form Durumu (TF-ÖİŞL-13)</th>
+                    <th style="text-align: right;">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Students.Any())
+                {
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                            @(string.IsNullOrEmpty(Model.Search) ? "Bu danışmana atanmış aktif öğrenci bulunamadı." : "Arama kriterine uygun öğrenci bulunamadı.")
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var s in Model.Students)
+                    {
+                        <tr>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    @if (!string.IsNullOrEmpty(s.PhotoPath))
+                                    {
+                                        <img src="@s.PhotoPath" alt="@s.FullName" style="width: 36px; height: 36px; border-radius: var(--radius-full); object-fit: cover; border: 1px solid var(--border-subtle);" />
+                                    }
+                                    else
+                                    {
+                                        <div style="width: 36px; height: 36px; border-radius: var(--radius-full); background: var(--bg-subtle); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-muted); font-size: 13px;">
+                                            @s.FullName[0]
+                                        </div>
+                                    }
+                                    <strong>@s.FullName</strong>
+                                </div>
+                            </td>
+                            <td><code>@s.StudentNumber</code></td>
+                            <td>
+                                <div>@s.ClassYear. Sınıf</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">@s.EducationType.GetDisplayName()</div>
+                            </td>
+                            <td>
+                                @if (s.Gpa.HasValue)
+                                {
+                                    <strong style="color: @(s.Gpa.Value < 2.00m ? "var(--accent-rose)" : "var(--accent-emerald)"); font-size: 14px;">
+                                        @s.Gpa.Value.ToString("0.00")
+                                    </strong>
+                                }
+                                else
+                                {
+                                    <span style="color: var(--text-light);">-</span>
+                                }
+                            </td>
+                            <td>
+                                @if (s.FormCompleted)
+                                {
+                                    <span class="badge-custom badge-success">✓ Dolduruldu</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-custom badge-warning">⏳ Bekliyor</span>
+                                }
+                            </td>
+                            <td style="text-align: right;">
+                                <a asp-area="Advisor" asp-controller="Students" asp-action="Detail" asp-route-id="@s.Id" class="btn-custom btn-primary-custom btn-sm-custom">
+                                    Detay & Görüşler →
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

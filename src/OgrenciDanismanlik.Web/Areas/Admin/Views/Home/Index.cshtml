@@ -1,0 +1,172 @@
+@model OgrenciDanismanlik.Web.Areas.Admin.Models.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+    Layout = "_Layout";
+}
+
+<!-- Top Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon-wrap stat-icon-primary">🎓</div>
+        <div>
+            <div class="stat-value">@Model.ActiveStudentCount</div>
+            <div class="stat-label">Aktif Öğrenci</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon-wrap stat-icon-emerald">📝</div>
+        <div>
+            <div class="stat-value">@Model.FormCompletedCount</div>
+            <div class="stat-label">Form Dolduranlar (%@Model.FormCompletionPercent)</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon-wrap stat-icon-cyan">👨‍🏫</div>
+        <div>
+            <div class="stat-value">@Model.AdvisorCount</div>
+            <div class="stat-label">Aktif Danışman</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon-wrap stat-icon-amber">🏛️</div>
+        <div>
+            <div class="stat-value">@Model.DepartmentCount</div>
+            <div class="stat-label">Fakülte Bölümü</div>
+        </div>
+    </div>
+</div>
+
+<!-- OBİS Entegrasyon & Senkronizasyon Kartı -->
+<div class="card-custom" style="margin-bottom: 28px;">
+    <div class="card-header-custom">
+        <div class="card-title-custom">
+            <span>🔄</span> OBİS Entegrasyonu & Senkronizasyon
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            @if (Model.IsObisMock)
+            {
+                <span class="badge-custom badge-warning" title="appsettings.json > Obis:UseMock = true">
+                    🧪 Mock (Test) Modu Aktif
+                </span>
+            }
+            else
+            {
+                <span class="badge-custom badge-success">
+                    🌐 Canlı OBİS API Aktif
+                </span>
+            }
+
+            <form asp-area="Admin" asp-controller="Home" asp-action="SyncNow" method="post" style="display:inline;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-custom btn-primary-custom btn-sm-custom">
+                    ⚡ Şimdi Senkronize Et
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Sistem, arka planda periyodik olarak danışman sicil numaraları üzerinden OBİS'i sorgular. Yeni öğrenciler otomatik eklenir, kaydı silinenler arşive alınır ve danışmanı değişen öğrencilerin geçmiş atamaları saklanarak güncellenir.
+    </p>
+
+    <div class="table-responsive-custom">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Başlangıç Zamanı</th>
+                    <th>Tetikleyen</th>
+                    <th>Durum</th>
+                    <th>Yeni Öğrenci</th>
+                    <th>Güncellenen</th>
+                    <th>Danışmanı Değişen</th>
+                    <th>Pasife Alınan</th>
+                    <th>Süre</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.RecentSyncs.Any())
+                {
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                            Henüz senkronizasyon kaydı bulunmuyor. Yukarıdaki "Şimdi Senkronize Et" butonuna tıklayarak ilk senkronizasyonu başlatabilirsiniz.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var log in Model.RecentSyncs)
+                    {
+                        var duration = log.FinishedAt.HasValue ? (log.FinishedAt.Value - log.StartedAt).TotalSeconds.ToString("0.0") + " sn" : "-";
+                        <tr>
+                            <td><strong>@log.StartedAt.ToString("dd.MM.yyyy HH:mm:ss")</strong></td>
+                            <td>@log.TriggeredBy</td>
+                            <td>
+                                @if (log.IsSuccess)
+                                {
+                                    <span class="badge-custom badge-success">Başarılı</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-custom badge-danger" title="@log.ErrorMessage">Hata</span>
+                                }
+                            </td>
+                            <td><span class="badge-custom badge-info">+@log.CreatedCount</span></td>
+                            <td>@log.UpdatedCount</td>
+                            <td>
+                                @if (log.AdvisorChangedCount > 0)
+                                {
+                                    <span class="badge-custom badge-warning">@log.AdvisorChangedCount</span>
+                                }
+                                else
+                                {
+                                    <span>0</span>
+                                }
+                            </td>
+                            <td>
+                                @if (log.DeactivatedCount > 0)
+                                {
+                                    <span class="badge-custom badge-danger">@log.DeactivatedCount</span>
+                                }
+                                else
+                                {
+                                    <span>0</span>
+                                }
+                            </td>
+                            <td>@duration</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Hızlı Yönetim Bağlantıları -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+    <div class="card-custom">
+        <div class="card-title-custom" style="margin-bottom: 12px;">
+            <span>🏛️</span> Birim Ağacı Yapısı
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+            Üniversite &rarr; Fakülte &rarr; Bölüm hiyerarşisi. Bölümlerin OBİS kodları burada tanımlanır.
+        </p>
+        <a asp-area="Admin" asp-controller="Units" asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">
+            Birimleri Yönet →
+        </a>
+    </div>
+
+    <div class="card-custom">
+        <div class="card-title-custom" style="margin-bottom: 12px;">
+            <span>👨‍🏫</span> Danışman Hocalar
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+            Fakültedeki danışman öğretim elemanlarının sicil numaraları, bölümleri ve bağlı öğrenci sayıları.
+        </p>
+        <a asp-area="Admin" asp-controller="Advisors" asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">
+            Danışmanları Yönet →
+        </a>
+    </div>
+</div>

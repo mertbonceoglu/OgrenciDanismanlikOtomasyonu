@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Erişim Reddedildi";
+    Layout = "_Layout";
+}
+
+<div style="max-width: 520px; margin: 60px auto; text-align: center;">
+    <div class="card-custom" style="padding: 48px 32px;">
+        <div style="font-size: 54px; margin-bottom: 16px;">🚫</div>
+        <h2 style="font-size: 22px; font-weight: 800; color: #0f172a; margin-bottom: 8px;">Yetkisiz Erişim</h2>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;">
+            Bu sayfayı görüntülemek için gerekli yetkilere sahip değilsiniz.
+        </p>
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="btn-custom btn-primary-custom">
+            Ana Sayfaya Dön
+        </a>
+    </div>
+</div>

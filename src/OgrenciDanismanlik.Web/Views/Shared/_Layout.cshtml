@@ -1,0 +1,127 @@
+@using System.Security.Claims
+@using OgrenciDanismanlik.Web.Entities
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Öğrenci Danışmanlık Otomasyonu</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    var role = User.FindFirstValue(ClaimTypes.Role);
+    var fullName = User.Identity.Name ?? "Kullanıcı";
+    var userInitials = string.Join("", fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0])).ToUpper();
+
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar no-print">
+            <div class="sidebar-header">
+                <div class="brand-badge">
+                    <div class="brand-icon">🎓</div>
+                    <div>
+                        <div class="brand-title">Danışmanlık Portalı</div>
+                        <div class="brand-subtitle">Teknoloji Fakültesi</div>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                @if (role == nameof(UserRole.Admin))
+                {
+                    <div class="nav-section-label">Yönetim Masası</div>
+                    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="nav-link-custom">
+                        <span class="nav-icon">📊</span> Genel Bakış & OBİS
+                    </a>
+                    <a asp-area="Admin" asp-controller="Units" asp-action="Index" class="nav-link-custom">
+                        <span class="nav-icon">🏛️</span> Birim Ağacı
+                    </a>
+                    <a asp-area="Admin" asp-controller="Advisors" asp-action="Index" class="nav-link-custom">
+                        <span class="nav-icon">👨‍🏫</span> Danışman Yönetimi
+                    </a>
+                }
+                else if (role == nameof(UserRole.Advisor))
+                {
+                    <div class="nav-section-label">Danışman İşlemleri</div>
+                    <a asp-area="Advisor" asp-controller="Home" asp-action="Index" class="nav-link-custom">
+                        <span class="nav-icon">👥</span> Öğrencilerim & Notlar
+                    </a>
+                }
+                else if (role == nameof(UserRole.Student))
+                {
+                    <div class="nav-section-label">Öğrenci Portalı</div>
+                    <a asp-area="Student" asp-controller="Home" asp-action="Index" class="nav-link-custom">
+                        <span class="nav-icon">🏠</span> Ana Sayfam
+                    </a>
+                    <a asp-area="Student" asp-controller="Form" asp-action="Index" class="nav-link-custom">
+                        <span class="nav-icon">📝</span> Öğrenci Bilgi Formu
+                    </a>
+                }
+
+                <div class="nav-section-label" style="margin-top: auto;">Hesap Ayarları</div>
+                <a asp-area="" asp-controller="Account" asp-action="ChangePassword" class="nav-link-custom">
+                    <span class="nav-icon">🔒</span> Şifre Değiştir
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet">
+                    <div class="user-avatar">@userInitials</div>
+                    <div class="user-info">
+                        <div class="user-name" title="@fullName">@fullName</div>
+                        <span class="user-role-badge">
+                            @(role == nameof(UserRole.Admin) ? "Yönetici" : role == nameof(UserRole.Advisor) ? "Danışman" : "Öğrenci")
+                        </span>
+                    </div>
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-custom btn-outline-custom btn-sm-custom" title="Güvenli Çıkış" style="color: #cbd5e1; border-color: rgba(255,255,255,0.15); padding: 6px 10px;">
+                            🚪
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Body -->
+        <main class="app-main">
+            <header class="app-topbar no-print">
+                <div class="topbar-title-wrap">
+                    <h1 class="page-title">@(ViewData["Title"] ?? "Öğrenci Danışmanlık Otomasyonu")</h1>
+                </div>
+                <div class="topbar-actions">
+                    <span class="badge-custom badge-neutral">Sistem Aktif</span>
+                </div>
+            </header>
+
+            <div class="content-body">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert-custom alert-success-custom no-print">
+                        <span>✅</span>
+                        <div>@TempData["Success"]</div>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert-custom alert-error-custom no-print">
+                        <span>⚠️</span>
+                        <div>@TempData["Error"]</div>
+                    </div>
+                }
+
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+}
+else
+{
+    @RenderBody()
+}
+
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
