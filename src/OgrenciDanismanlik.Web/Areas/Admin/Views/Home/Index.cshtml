@@ -1,172 +1,172 @@
 @model OgrenciDanismanlik.Web.Areas.Admin.Models.AdminDashboardViewModel
 @{
-    ViewData["Title"] = "Yönetim Paneli";
+    ViewData["Title"] = "Bölüm Özeti";
     Layout = "_Layout";
 }
 
-<!-- Top Stats Grid -->
+<!-- Bölüm Özeti Kartları -->
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-icon-wrap stat-icon-primary">🎓</div>
         <div>
             <div class="stat-value">@Model.ActiveStudentCount</div>
-            <div class="stat-label">Aktif Öğrenci</div>
+            <div class="stat-label">Toplam Aktif Öğrenci</div>
         </div>
     </div>
 
-    <div class="stat-card">
-        <div class="stat-icon-wrap stat-icon-emerald">📝</div>
+    <div class="stat-card" style="border-top-color: #0284c7;">
         <div>
-            <div class="stat-value">@Model.FormCompletedCount</div>
-            <div class="stat-label">Form Dolduranlar (%@Model.FormCompletionPercent)</div>
+            <div class="stat-value">@Model.CanGraduateCount</div>
+            <div class="stat-label">Mezun Olabilir Durumda</div>
+        </div>
+    </div>
+
+    <div class="stat-card" style="border-top-color: #1b5e20;">
+        <div>
+            <div class="stat-value">@Model.FormCompletedCount <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">(%@Model.FormCompletionPercent)</span></div>
+            <div class="stat-label">Bilgi Formu Onaylananlar</div>
         </div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon-wrap stat-icon-cyan">👨‍🏫</div>
         <div>
             <div class="stat-value">@Model.AdvisorCount</div>
-            <div class="stat-label">Aktif Danışman</div>
+            <div class="stat-label">Bölüm Danışman Sayısı</div>
         </div>
     </div>
 
-    <div class="stat-card">
-        <div class="stat-icon-wrap stat-icon-amber">🏛️</div>
+    <div class="stat-card" style="border-top-color: #b91c1c;">
         <div>
-            <div class="stat-value">@Model.DepartmentCount</div>
-            <div class="stat-label">Fakülte Bölümü</div>
+            <div class="stat-value">@Model.HighNeedScholarshipCount</div>
+            <div class="stat-label">Yüksek Burs İhtiyacı (≥ 60 Puan)</div>
+        </div>
+    </div>
+
+    <div class="stat-card" style="border-top-color: #b45309;">
+        <div>
+            <div class="stat-value">@Model.SpecialConditionCount</div>
+            <div class="stat-label">Özel / Engelli / Şehit-Gazi</div>
         </div>
     </div>
 </div>
 
-<!-- OBİS Entegrasyon & Senkronizasyon Kartı -->
-<div class="card-custom" style="margin-bottom: 28px;">
-    <div class="card-header-custom">
-        <div class="card-title-custom">
-            <span>🔄</span> OBİS Entegrasyonu & Senkronizasyon
+<!-- Sınıflara Göre Bölüm Özeti + Danışman Dağılımı -->
+<div style="display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: start;">
+    <div class="card-custom">
+        <div class="card-header-custom">
+            <div>
+                <div class="card-title-custom">Sınıflara Göre Öğrenci Dağılımı</div>
+                <div style="font-size: 12px; color: var(--text-muted);">Her sınıfta kayıtlı aktif öğrenci sayıları, ortalama GANO ve form tamamlama oranları</div>
+            </div>
+            <a asp-area="Admin" asp-controller="Students" asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">
+                Öğrenci Listesi
+            </a>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px;">
-            @if (Model.IsObisMock)
-            {
-                <span class="badge-custom badge-warning" title="appsettings.json > Obis:UseMock = true">
-                    🧪 Mock (Test) Modu Aktif
-                </span>
-            }
-            else
-            {
-                <span class="badge-custom badge-success">
-                    🌐 Canlı OBİS API Aktif
-                </span>
-            }
 
-            <form asp-area="Admin" asp-controller="Home" asp-action="SyncNow" method="post" style="display:inline;">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn-custom btn-primary-custom btn-sm-custom">
-                    ⚡ Şimdi Senkronize Et
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-        Sistem, arka planda periyodik olarak danışman sicil numaraları üzerinden OBİS'i sorgular. Yeni öğrenciler otomatik eklenir, kaydı silinenler arşive alınır ve danışmanı değişen öğrencilerin geçmiş atamaları saklanarak güncellenir.
-    </p>
-
-    <div class="table-responsive-custom">
-        <table class="table-custom">
-            <thead>
-                <tr>
-                    <th>Başlangıç Zamanı</th>
-                    <th>Tetikleyen</th>
-                    <th>Durum</th>
-                    <th>Yeni Öğrenci</th>
-                    <th>Güncellenen</th>
-                    <th>Danışmanı Değişen</th>
-                    <th>Pasife Alınan</th>
-                    <th>Süre</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (!Model.RecentSyncs.Any())
-                {
+        <div class="table-responsive-custom">
+            <table class="table-custom">
+                <thead>
                     <tr>
-                        <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">
-                            Henüz senkronizasyon kaydı bulunmuyor. Yukarıdaki "Şimdi Senkronize Et" butonuna tıklayarak ilk senkronizasyonu başlatabilirsiniz.
-                        </td>
+                        <th>Sınıf</th>
+                        <th>Öğrenci Sayısı</th>
+                        <th style="width: 120px;">Dağılım</th>
+                        <th>Ort. GANO</th>
+                        <th>Mezun Olabilir</th>
+                        <th>Form Onaylı</th>
                     </tr>
-                }
-                else
-                {
-                    foreach (var log in Model.RecentSyncs)
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.ClassDistribution)
                     {
-                        var duration = log.FinishedAt.HasValue ? (log.FinishedAt.Value - log.StartedAt).TotalSeconds.ToString("0.0") + " sn" : "-";
                         <tr>
-                            <td><strong>@log.StartedAt.ToString("dd.MM.yyyy HH:mm:ss")</strong></td>
-                            <td>@log.TriggeredBy</td>
+                            <td><strong>@row.ClassYear. Sınıf</strong></td>
                             <td>
-                                @if (log.IsSuccess)
-                                {
-                                    <span class="badge-custom badge-success">Başarılı</span>
-                                }
-                                else
-                                {
-                                    <span class="badge-custom badge-danger" title="@log.ErrorMessage">Hata</span>
-                                }
-                            </td>
-                            <td><span class="badge-custom badge-info">+@log.CreatedCount</span></td>
-                            <td>@log.UpdatedCount</td>
-                            <td>
-                                @if (log.AdvisorChangedCount > 0)
-                                {
-                                    <span class="badge-custom badge-warning">@log.AdvisorChangedCount</span>
-                                }
-                                else
-                                {
-                                    <span>0</span>
-                                }
+                                <a asp-area="Admin" asp-controller="Students" asp-action="Index" asp-route-ClassYear="@row.ClassYear" style="font-weight: 700; color: var(--su-blue);">
+                                    @row.StudentCount Öğrenci
+                                </a>
                             </td>
                             <td>
-                                @if (log.DeactivatedCount > 0)
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <div style="flex: 1; height: 7px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
+                                        <div style="width: @(row.Percentage)%; height: 100%; background: var(--su-blue);"></div>
+                                    </div>
+                                    <span style="font-size: 11px; color: var(--text-muted);">%@row.Percentage</span>
+                                </div>
+                            </td>
+                            <td>@(row.AverageGpa.HasValue ? row.AverageGpa.Value.ToString("0.00") : "-")</td>
+                            <td>
+                                @if (row.CanGraduateCount > 0)
                                 {
-                                    <span class="badge-custom badge-danger">@log.DeactivatedCount</span>
+                                    <span class="badge-custom badge-info">@row.CanGraduateCount</span>
                                 }
                                 else
                                 {
                                     <span>0</span>
                                 }
                             </td>
-                            <td>@duration</td>
+                            <td>@row.FormCompletedCount / @row.StudentCount</td>
                         </tr>
                     }
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- Hızlı Yönetim Bağlantıları -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-    <div class="card-custom">
-        <div class="card-title-custom" style="margin-bottom: 12px;">
-            <span>🏛️</span> Birim Ağacı Yapısı
+                    <tr style="background: #f4f6f9; font-weight: 700;">
+                        <td>TOPLAM</td>
+                        <td>@Model.ActiveStudentCount Öğrenci</td>
+                        <td>%100</td>
+                        <td>-</td>
+                        <td>@Model.CanGraduateCount</td>
+                        <td>@Model.FormCompletedCount / @Model.ActiveStudentCount</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-            Üniversite &rarr; Fakülte &rarr; Bölüm hiyerarşisi. Bölümlerin OBİS kodları burada tanımlanır.
-        </p>
-        <a asp-area="Admin" asp-controller="Units" asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">
-            Birimleri Yönet →
-        </a>
     </div>
 
     <div class="card-custom">
-        <div class="card-title-custom" style="margin-bottom: 12px;">
-            <span>👨‍🏫</span> Danışman Hocalar
+        <div class="card-header-custom">
+            <div>
+                <div class="card-title-custom">Danışman Öğrenci Dağılımı</div>
+                <div style="font-size: 12px; color: var(--text-muted);">Okul web servisinden çekilen resmi danışman listesi (salt okunur)</div>
+            </div>
+            <a asp-area="Admin" asp-controller="Advisors" asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">
+                Tümünü Gör
+            </a>
         </div>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-            Fakültedeki danışman öğretim elemanlarının sicil numaraları, bölümleri ve bağlı öğrenci sayıları.
-        </p>
-        <a asp-area="Admin" asp-controller="Advisors" asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">
-            Danışmanları Yönet →
-        </a>
+
+        <div class="table-responsive-custom">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Sicil</th>
+                        <th>Danışman</th>
+                        <th>Sınıf</th>
+                        <th>Aktif Öğr.</th>
+                        <th>Form Onaylı</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var adv in Model.AdvisorSummaries)
+                    {
+                        <tr>
+                            <td><code>@adv.RegistryNumber</code></td>
+                            <td><strong>@adv.DisplayName</strong></td>
+                            <td>
+                                @if (adv.PrimaryClassYear.HasValue)
+                                {
+                                    <span class="badge-custom badge-info">@adv.PrimaryClassYear. Sınıf</span>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-area="Admin" asp-controller="Students" asp-action="Index" asp-route-AdvisorId="@adv.AdvisorId" style="font-weight: 600;">
+                                    @adv.ActiveStudentCount
+                                </a>
+                            </td>
+                            <td>@adv.FormCompletedCount / @adv.ActiveStudentCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

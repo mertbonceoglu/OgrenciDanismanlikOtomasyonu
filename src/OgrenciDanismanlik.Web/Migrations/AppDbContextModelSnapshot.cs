@@ -64,6 +64,48 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.ToTable("Advisors");
                 });
 
+            modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.AdvisorAnnouncement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AdvisorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("TargetStudentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdvisorId");
+
+                    b.HasIndex("TargetStudentId");
+
+                    b.ToTable("AdvisorAnnouncements");
+                });
+
             modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.AdvisorAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -110,6 +152,18 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Property<int>("AuthorId")
                         .HasColumnType("int");
 
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasDefaultValue("");
+
+                    b.Property<int>("Category")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasMaxLength(4000)
@@ -118,11 +172,23 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("MeetingDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
                     b.Property<DateTime?>("ReminderDate")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasDefaultValue("");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -193,6 +259,11 @@ namespace OgrenciDanismanlik.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("CanGraduate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<int>("ClassYear")
                         .HasColumnType("int");
 
@@ -234,11 +305,6 @@ namespace OgrenciDanismanlik.Web.Migrations
 
                     b.Property<DateTime?>("LastSyncedAt")
                         .HasColumnType("datetime2");
-
-                    b.Property<string>("NationalId")
-                        .IsRequired()
-                        .HasMaxLength(11)
-                        .HasColumnType("nvarchar(11)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -294,6 +360,10 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Property<int>("FamilyAssets")
                         .HasColumnType("int");
 
+                    b.Property<string>("FamilyCity")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<int?>("FamilyHousingType")
                         .HasColumnType("int");
 
@@ -314,8 +384,26 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Property<bool>("IsWorking")
                         .HasColumnType("bit");
 
+                    b.Property<decimal?>("KykScholarshipAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("OtherScholarshipAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("ParentsMaritalStatus")
                         .HasColumnType("int");
+
+                    b.Property<bool>("ReceivesKykScholarship")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("ReceivesOtherScholarship")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<decimal?>("ScholarshipAmount")
                         .HasPrecision(18, 2)
@@ -349,6 +437,11 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Property<decimal?>("WorkIncome")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("WorkType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.HasKey("Id");
 
@@ -386,8 +479,27 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Property<bool>("HasDisability")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("HasNonReportedIssue")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsDisasterVictim")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsMartyrOrVeteranChild")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("IsNationalAthlete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("NonReportedIssueDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("StayedInOrphanage")
                         .HasColumnType("bit");
@@ -421,6 +533,9 @@ namespace OgrenciDanismanlik.Web.Migrations
                         .HasColumnType("int");
 
                     b.Property<int?>("EducationLevel")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EmploymentStatus")
                         .HasColumnType("int");
 
                     b.Property<string>("FullName")
@@ -502,10 +617,6 @@ namespace OgrenciDanismanlik.Web.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
-                    b.Property<string>("Nationality")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
                     b.Property<string>("Phone")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -530,6 +641,185 @@ namespace OgrenciDanismanlik.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("StudentPersonalInfos");
+                });
+
+            modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.StudentScholarship", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InstitutionName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("MonthlyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("StudentScholarships");
+                });
+
+            modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.SystemSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AcademicYear")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ActiveDepartmentCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("BothParentsDeceasedOrOrphanagePoints")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisabledFamilyMemberPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FamilyMortgagePoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FamilyRentPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FullTimeWorkPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Gpa200To249Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Gpa250To299Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Gpa300PlusOrNewPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GpaBelow200Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HasScholarshipPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeAboveRatio4Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeRatio1Percent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeRatio1Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeRatio2Percent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeRatio2Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeRatio3Percent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeRatio3Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeRatio4Percent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncomeRatio4Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("K12SiblingPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxFamilyPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxHousingPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxK12SiblingPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxSiblingPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxUnivSiblingPoints")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("NetMinimumWage")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("NoScholarshipNoWorkPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OneParentDeceasedPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OnlyLoanPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ParentsDivorcedPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PartTimeWorkPoints")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("SemesterEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SemesterName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateOnly>("SemesterStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StudentKykDormPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StudentPrivateDormOrRentPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StudentWithFamilyPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UnivSiblingPoints")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SystemSettings");
                 });
 
             modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.Unit", b =>
@@ -601,13 +891,6 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Property<DateTime?>("LastLoginAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<bool>("MustChangePassword")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
@@ -616,10 +899,14 @@ namespace OgrenciDanismanlik.Web.Migrations
 
                     b.Property<string>("UserName")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("[Email] IS NOT NULL");
 
                     b.HasIndex("UserName")
                         .IsUnique();
@@ -644,6 +931,24 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Navigation("Department");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.AdvisorAnnouncement", b =>
+                {
+                    b.HasOne("OgrenciDanismanlik.Web.Entities.Advisor", "Advisor")
+                        .WithMany()
+                        .HasForeignKey("AdvisorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OgrenciDanismanlik.Web.Entities.Student", "TargetStudent")
+                        .WithMany()
+                        .HasForeignKey("TargetStudentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Advisor");
+
+                    b.Navigation("TargetStudent");
                 });
 
             modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.AdvisorAssignment", b =>
@@ -754,6 +1059,17 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.StudentScholarship", b =>
+                {
+                    b.HasOne("OgrenciDanismanlik.Web.Entities.Student", "Student")
+                        .WithMany("OtherScholarships")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("OgrenciDanismanlik.Web.Entities.Unit", b =>
                 {
                     b.HasOne("OgrenciDanismanlik.Web.Entities.Unit", "Parent")
@@ -778,6 +1094,8 @@ namespace OgrenciDanismanlik.Web.Migrations
                     b.Navigation("HealthInfo");
 
                     b.Navigation("Notes");
+
+                    b.Navigation("OtherScholarships");
 
                     b.Navigation("Parents");
 

@@ -1,47 +1,86 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using OgrenciDanismanlik.Web.Data;
 using OgrenciDanismanlik.Web.Entities;
 using OgrenciDanismanlik.Web.Infrastructure;
+using OgrenciDanismanlik.Web.Integrations.Obis;
 
 namespace OgrenciDanismanlik.Web.Services;
 
 /// <summary>
-/// Giriş / çıkış / şifre değiştirme işlemleri.
-/// Şifreler ASP.NET Core'un PasswordHasher sınıfı ile (PBKDF2) hash'lenerek saklanır.
-/// İleride SSO bağlanırsa değişecek yer bu sınıftır.
+/// Giriş / çıkış işlemleri.
+/// Şifreler veritabanında TUTULMAZ; kimlik doğrulama 3. Web Servisi (true/false) ile yapılır.
 /// </summary>
-public class AuthService(AppDbContext db, IPasswordHasher<User> passwordHasher, IHttpContextAccessor httpContextAccessor)
+public class AuthService(
+    AppDbContext db,
+    IObisClient obis,
+    ObisSyncService syncService,
+    IHttpContextAccessor httpContextAccessor)
 {
     private HttpContext HttpContext => httpContextAccessor.HttpContext!;
 
-    /// <summary>Kullanıcı adı ve şifre doğruysa kullanıcıyı döner, değilse null.</summary>
-    public async Task<User?> ValidateCredentialsAsync(string userName, string password)
+    /// <summary>
+    /// Kurumsal e-posta ve şifreyi okulun kimlik doğrulama (SSO) web servisine sorar.
+    /// Doğrulama true ise yerel veritabanındaki Users tablosundan profili ve rolü (Admin/Advisor/Student) okur.
+    /// </summary>
+    public async Task<User?> ValidateCredentialsAsync(string email, string password, CancellationToken ct = default)
     {
-        var user = await db.Users
-            .Include(u => u.Advisor)
-            .Include(u => u.Student)
-            .FirstOrDefaultAsync(u => u.UserName == userName.Trim());
-
-        if (user is null)
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        var auth = await obis.VerifyCredentialsAsync(normalizedEmail, password, ct);
+        if (!auth.IsAuthenticated)
             return null;
 
-        var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
-        return result == PasswordVerificationResult.Failed ? null : user;
+        var user = await LoadUserAsync(normalizedEmail, ct);
+        if (user is not null)
+            return user;
+
+        // Kullanıcı SSO tarafından doğrulandı ancak yerel veritabanına henüz senkronize edilmemişse çek.
+        if (normalizedEmail.EndsWith("@ogr.selcuk.edu.tr", StringComparison.OrdinalIgnoreCase))
+        {
+            var studentNo = normalizedEmail.Split('@')[0];
+            var synced = await syncService.SyncSingleStudentAsync(studentNo, ct);
+            if (synced)
+                user = await LoadUserAsync(normalizedEmail, ct);
+        }
+        else if (normalizedEmail.EndsWith("@selcuk.edu.tr", StringComparison.OrdinalIgnoreCase))
+        {
+            await syncService.SyncAllAsync($"Giriş ({normalizedEmail})", ct);
+            user = await LoadUserAsync(normalizedEmail, ct);
+        }
+
+        return user;
     }
+
+    private Task<User?> LoadUserAsync(string normalizedEmail, CancellationToken ct) =>
+        db.Users
+            .Include(u => u.Advisor).ThenInclude(a => a!.Department).ThenInclude(d => d.Parent)
+            .Include(u => u.Student).ThenInclude(s => s!.Department).ThenInclude(d => d.Parent)
+            .FirstOrDefaultAsync(u => u.Email == normalizedEmail || u.UserName == normalizedEmail, ct);
 
     /// <summary>Kullanıcı için oturum cookie'si oluşturur.</summary>
     public async Task SignInAsync(User user)
     {
+        var facultyName = user.Student?.Department?.Parent?.Name
+            ?? user.Advisor?.Department?.Parent?.Name;
+
+        if (string.IsNullOrWhiteSpace(facultyName))
+        {
+            var faculties = await db.Units
+                .Where(u => u.Type == UnitType.Faculty && u.IsActive)
+                .Select(u => u.Name)
+                .ToListAsync();
+            facultyName = faculties.Count == 1 ? faculties[0] : "Teknoloji Fakültesi";
+        }
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.FullName),
+            new(ClaimTypes.Email, user.Email ?? user.UserName),
             new(ClaimTypes.Role, user.Role.ToString()),
-            new(AppClaimTypes.MustChangePassword, user.MustChangePassword ? "true" : "false")
+            new(AppClaimTypes.FacultyName, facultyName)
         };
 
         if (user.Advisor is not null)
@@ -59,27 +98,6 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> passwordHasher, 
     public Task SignOutAsync() =>
         HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
-    /// <summary>Mevcut şifre doğruysa şifreyi değiştirir ve oturumu yeniler.</summary>
-    public async Task<bool> ChangePasswordAsync(int userId, string currentPassword, string newPassword)
-    {
-        var user = await db.Users
-            .Include(u => u.Advisor)
-            .Include(u => u.Student)
-            .FirstAsync(u => u.Id == userId);
-
-        if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
-            return false;
-
-        user.PasswordHash = passwordHasher.HashPassword(user, newPassword);
-        user.MustChangePassword = false;
-        await db.SaveChangesAsync();
-
-        // Cookie içindeki "şifre değiştirmeli" bilgisini güncellemek için yeniden giriş yaptır.
-        await SignInAsync(user);
-        return true;
-    }
-
-    /// <summary>Kullanıcının rolüne göre ana sayfasını belirler.</summary>
     public static (string Action, string Controller, string Area) GetHomeRoute(string? role) => role switch
     {
         nameof(UserRole.Admin) => ("Index", "Home", "Admin"),

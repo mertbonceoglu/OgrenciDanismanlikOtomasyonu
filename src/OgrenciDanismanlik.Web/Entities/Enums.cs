@@ -2,11 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace OgrenciDanismanlik.Web.Entities;
 
-// Bu dosyada sistemde kullanılan tüm sabit seçenekler (enum) bulunur.
-// [Display(Name = "...")] değerleri arayüzde gösterilen Türkçe metinlerdir.
-// Değerler veritabanında sayı olarak tutulduğu için mevcut sayıları DEĞİŞTİRMEYİN,
-// yeni seçenek eklenecekse sona yeni bir sayı ile ekleyin.
-
 /// <summary>Kullanıcı rolleri.</summary>
 public enum UserRole
 {
@@ -52,16 +47,31 @@ public enum BloodType
 /// <summary>Öğrencinin kaldığı yer (formdaki "Adresi" satırı).</summary>
 public enum HousingType
 {
-    [Display(Name = "Ev")] Home = 1,
-    [Display(Name = "KYK Yurdu")] KykDormitory = 2,
+    [Display(Name = "Ev (Aile Yanı)")] Home = 1,
+    [Display(Name = "KYK / Devlet Yurdu")] KykDormitory = 2,
     [Display(Name = "Özel Yurt")] PrivateDormitory = 3,
-    [Display(Name = "Diğer")] Other = 4
+    [Display(Name = "Diğer")] Other = 4,
+    [Display(Name = "Öğrenci Evi (Kira)")] StudentHouseRent = 5
+}
+
+public enum StudentWorkType
+{
+    [Display(Name = "Çalışmıyor")] None = 0,
+    [Display(Name = "Kısmi Zamanlı (Part-Time)")] PartTime = 1,
+    [Display(Name = "Sigortalı Tam Zamanlı")] FullTime = 2
 }
 
 public enum ParentType
 {
     [Display(Name = "Anne")] Mother = 1,
     [Display(Name = "Baba")] Father = 2
+}
+
+public enum ParentEmploymentStatus
+{
+    [Display(Name = "Çalışıyor")] Working = 1,
+    [Display(Name = "Çalışmıyor")] NotWorking = 2,
+    [Display(Name = "Emekli")] Retired = 3
 }
 
 public enum EducationLevel
@@ -93,10 +103,6 @@ public enum FamilyHousingType
     [Display(Name = "Kira")] Rent = 4
 }
 
-/// <summary>
-/// Ailede engelli birey (çoklu seçim). [Flags] sayesinde birden fazla seçenek
-/// tek bir sayı alanında tutulur. Örn: Anne + Kardeş = 1 + 4 = 5
-/// </summary>
 [Flags]
 public enum DisabledFamilyMembers
 {
@@ -106,7 +112,6 @@ public enum DisabledFamilyMembers
     [Display(Name = "Kardeş")] Sibling = 4
 }
 
-/// <summary>Ailenin sahip olduğu mülkler (çoklu seçim).</summary>
 [Flags]
 public enum FamilyAssets
 {
@@ -115,4 +120,14 @@ public enum FamilyAssets
     [Display(Name = "Dükkân")] Shop = 2,
     [Display(Name = "Kira Getiren Ev")] RentalHouse = 4,
     [Display(Name = "Araba")] Car = 8
+}
+
+/// <summary>Danışman görüşme notu kategorileri.</summary>
+public enum AdvisorNoteCategory
+{
+    [Display(Name = "Genel Görüşme")] General = 1,
+    [Display(Name = "Akademik Durum")] Academic = 2,
+    [Display(Name = "Burs / Sosyal Destek")] Scholarship = 3,
+    [Display(Name = "Staj / Kariyer")] Career = 4,
+    [Display(Name = "Özel Durum")] Special = 5
 }

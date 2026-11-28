@@ -14,10 +14,8 @@ public class StudentPersonalInfo : BaseEntity
     public string? Email { get; set; }
     public string? BirthPlace { get; set; }
     public DateOnly? BirthDate { get; set; }
-    public string? Nationality { get; set; }
 
     public HousingType? HousingType { get; set; }
-    /// <summary>Barınma türü "Diğer" seçildiyse açıklaması.</summary>
     public string? HousingTypeOther { get; set; }
     public string? Address { get; set; }
 

@@ -1,0 +1,90 @@
+@model List<OgrenciDanismanlik.Web.Entities.AdvisorAnnouncement>
+@{
+    ViewData["Title"] = "Genel Duyurular";
+    Layout = "_Layout";
+}
+
+<div class="card-custom">
+    <div class="card-header-custom" style="flex-wrap: wrap;">
+        <div>
+            <h2 class="card-title-custom">Yayınlanan Genel Duyurular (@Model.Count)</h2>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                Danışmanlığını yaptığınız tüm aktif öğrencilerin ana sayfasında görünecek genel bilgilendirme duyuruları yayınlayabilirsiniz.
+            </div>
+        </div>
+
+        <button type="button" class="btn-custom btn-primary-custom btn-sm-custom" onclick="document.getElementById('modalAnnouncement').classList.add('open')">
+            + Yeni Duyuru Yayınla
+        </button>
+    </div>
+
+    <div class="table-responsive-custom">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th style="width: 150px;">Tarih</th>
+                    <th style="width: 240px;">Başlık</th>
+                    <th>Duyuru Metni</th>
+                    <th style="width: 95px; text-align: right;">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 28px;">
+                            Henüz yayınlanmış aktif bir duyuru bulunmuyor.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td><strong>@item.Title</strong></td>
+                            <td>@item.Content</td>
+                            <td style="text-align: right;">
+                                <form asp-action="Delete" method="post" style="display:inline;" onsubmit="return confirm('Bu duyuruyu yayından kaldırmak istediğinize emin misiniz?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn-custom btn-outline-custom btn-sm-custom" style="color: var(--status-red-text);">Kaldır</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Yeni Genel Duyuru -->
+<div class="su-modal-backdrop" id="modalAnnouncement" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="su-modal" style="max-width: 520px;">
+        <div class="su-modal-header">
+            <strong style="color: var(--su-navy);">Yeni Genel Duyuru Yayınla</strong>
+            <button type="button" class="su-modal-close" onclick="document.getElementById('modalAnnouncement').classList.remove('open')">&times;</button>
+        </div>
+
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Duyuru Başlığı *</label>
+                <input type="text" name="title" class="form-control-custom" maxlength="150" placeholder="Örn: Öğrenci Bilgi Formu Son Doldurma Tarihi" required />
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Duyuru Metni *</label>
+                <textarea name="content" rows="4" class="form-control-custom" maxlength="2000" placeholder="Tüm aktif danışmanlık öğrencilerinizin ana sayfasında görünecek duyuruyu yazınız..." required></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                <button type="button" class="btn-custom btn-outline-custom" onclick="document.getElementById('modalAnnouncement').classList.remove('open')">İptal</button>
+                <button type="submit" class="btn-custom btn-primary-custom">Yayınla</button>
+            </div>
+        </form>
+    </div>
+</div>

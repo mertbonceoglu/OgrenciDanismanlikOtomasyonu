@@ -480,3 +480,10 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Yerel proje dokumanlari ve referans formlar (yalnizca bilgisayarda tutulur)
+/docs/
+
+# Calisma zamaninda yuklenen ogrenci fotograflari
+src/OgrenciDanismanlik.Web/wwwroot/uploads/*
+!src/OgrenciDanismanlik.Web/wwwroot/uploads/.gitkeep

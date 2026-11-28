@@ -1,0 +1,82 @@
+@model OgrenciDanismanlik.Web.Entities.Student
+@using OgrenciDanismanlik.Web.Entities
+@using OgrenciDanismanlik.Web.Infrastructure
+@{
+    var facultyTitle = (Model.Department?.Parent?.Name ?? "Teknoloji Fakültesi").ToUpper();
+    var photoSrc = !string.IsNullOrEmpty(Model.PersonalInfo?.PhotoPath)
+        ? Url.Content("~/" + Model.PersonalInfo.PhotoPath.TrimStart('/'))
+        : null;
+}
+
+<div class="only-print print-doc-header">
+    <h2>T.C. SELÇUK ÜNİVERSİTESİ @facultyTitle DEKANLIĞI</h2>
+    <h3>ÖĞRENCİ BİLGİ FORMU</h3>
+</div>
+
+<div class="card-custom print-identity-card" style="margin-bottom: 18px;">
+    <div class="obis-profile-box">
+        <div class="obis-photo-frame">
+            @if (!string.IsNullOrEmpty(photoSrc))
+            {
+                <img src="@photoSrc" alt="@Model.FullName" />
+            }
+            else
+            {
+                <span style="font-size: 11px; color: var(--text-muted); text-align: center;">Fotoğraf Yok</span>
+            }
+        </div>
+
+        <div style="flex: 1; min-width: 0;">
+            <table class="obis-kv-table">
+                <tbody>
+                    <tr>
+                        <th>Öğrenci No:</th>
+                        <td><strong>@Model.StudentNumber</strong></td>
+                        <th>Sınıf / Öğretim:</th>
+                        <td>@Model.ClassYear. Sınıf (@Model.EducationType.GetDisplayName())</td>
+                    </tr>
+                    <tr>
+                        <th>Adı Soyadı:</th>
+                        <td><strong>@Model.FullName.ToUpper()</strong></td>
+                        <th>GANO:</th>
+                        <td>@(Model.Gpa.HasValue ? Model.Gpa.Value.ToString("0.00") : "-")</td>
+                    </tr>
+                    <tr>
+                        <th>Fakülte / Bölüm:</th>
+                        <td>@(Model.Department?.Parent?.Name ?? "Teknoloji Fakültesi") / @Model.Department?.Name</td>
+                        <th>Akademik / Mezuniyet:</th>
+                        <td>
+                            @if (Model.CanGraduate)
+                            {
+                                <span class="badge-custom badge-info">Mezun Olabilir</span>
+                            }
+                            else if (Model.Status == StudentStatus.Active)
+                            {
+                                <span class="badge-custom badge-success">Aktif Öğrenci</span>
+                            }
+                            else
+                            {
+                                <span class="badge-custom badge-neutral">@Model.Status.GetDisplayName()</span>
+                            }
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Danışman:</th>
+                        <td>@(Model.CurrentAdvisor?.DisplayName ?? "Atanmamış")</td>
+                        <th>Form Durumu:</th>
+                        <td>
+                            @if (Model.FormCompletedAt.HasValue)
+                            {
+                                <span class="badge-custom badge-success">Onaylandı (@Model.FormCompletedAt.Value.ToString("dd.MM.yyyy"))</span>
+                            }
+                            else
+                            {
+                                <span class="badge-custom badge-warning">Henüz Onaylanmadı</span>
+                            }
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

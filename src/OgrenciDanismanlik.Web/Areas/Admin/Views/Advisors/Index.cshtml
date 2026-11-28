@@ -1,108 +1,69 @@
-@model List<OgrenciDanismanlik.Web.Entities.Advisor>
+@model List<OgrenciDanismanlik.Web.Areas.Admin.Models.AdvisorSummaryRow>
 @{
-    ViewData["Title"] = "Danışman Yönetimi";
+    ViewData["Title"] = "Bölüm Danışmanları";
     Layout = "_Layout";
-    var departments = ViewBag.Departments as List<OgrenciDanismanlik.Web.Entities.Unit> ?? [];
 }
 
-<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
-    <!-- Advisor List Card -->
-    <div class="card-custom">
-        <div class="card-header-custom">
-            <h2 class="card-title-custom">
-                <span>👨‍🏫</span> Fakülte Danışmanları
-            </h2>
-            <span class="badge-custom badge-info">@Model.Count Danışman Kayıtlı</span>
-        </div>
+<div class="alert-custom alert-info-custom">
+    <strong>Bilgi (Salt Görüntüleme):</strong>
+    <div>
+        Danışman bilgileri ve danışman-öğrenci eşleştirmeleri Öğrenci İşleri Web Servisinden (6 haneli bölüm kodu ile) otomatik çekilmektedir.
+        Bölüm Başkanı bu ekranda danışman bilgilerini ve öğrenci sayılarını görüntüler.
+    </div>
+</div>
 
-        <div class="table-responsive-custom">
-            <table class="table-custom">
-                <thead>
-                    <tr>
-                        <th>Sicil No</th>
-                        <th>Unvan & Ad Soyad</th>
-                        <th>Bölüm</th>
-                        <th>Öğrenci Sayısı</th>
-                        <th>Durum</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var advisor in Model)
-                    {
-                        <tr>
-                            <td><code>@advisor.RegistryNumber</code></td>
-                            <td>
-                                <strong>@advisor.DisplayName</strong>
-                                @if (!string.IsNullOrEmpty(advisor.User.Email))
-                                {
-                                    <div style="font-size: 11px; color: var(--text-muted);">@advisor.User.Email</div>
-                                }
-                            </td>
-                            <td><span class="badge-custom badge-neutral">@advisor.Department.Name</span></td>
-                            <td>
-                                <span class="badge-custom badge-info" style="font-size: 13px;">
-                                    👥 @advisor.Students.Count
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge-custom badge-success">Aktif</span>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<div class="card-custom">
+    <div class="card-header-custom">
+        <div>
+            <h2 class="card-title-custom">Bölüm Danışman Öğretim Elemanları (@Model.Count)</h2>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                Bilgisayar Mühendisliği (331100) • Aktif danışman ve bağlı öğrenci istatistikleri
+            </div>
         </div>
     </div>
 
-    <!-- Create Advisor Card -->
-    <div class="card-custom">
-        <div class="card-header-custom">
-            <h3 class="card-title-custom">
-                <span>➕</span> Yeni Danışman Ekle
-            </h3>
-        </div>
-
-        <form asp-action="Create" method="post">
-            @Html.AntiForgeryToken()
-
-            <div class="form-group-custom">
-                <label class="form-label-custom">Sicil Numarası</label>
-                <input type="text" name="registryNumber" class="form-control-custom" placeholder="Örn: 10004" required />
-            </div>
-
-            <div class="form-group-custom">
-                <label class="form-label-custom">Unvan</label>
-                <input type="text" name="title" class="form-control-custom" placeholder="Örn: Dr. Öğr. Üyesi, Doç. Dr." />
-            </div>
-
-            <div class="form-group-custom">
-                <label class="form-label-custom">Ad Soyad</label>
-                <input type="text" name="fullName" class="form-control-custom" placeholder="Örn: Ayşe Kaya" required />
-            </div>
-
-            <div class="form-group-custom">
-                <label class="form-label-custom">E-posta</label>
-                <input type="email" name="email" class="form-control-custom" placeholder="ayse.kaya@uni.edu.tr" />
-            </div>
-
-            <div class="form-group-custom">
-                <label class="form-label-custom">Bölüm</label>
-                <select name="departmentId" class="form-control-custom" required>
-                    @foreach (var dept in departments)
-                    {
-                        <option value="@dept.Id">@dept.Name (@dept.Code)</option>
-                    }
-                </select>
-            </div>
-
-            <div class="form-group-custom">
-                <label class="form-label-custom">Başlangıç Şifresi</label>
-                <input type="password" name="password" class="form-control-custom" placeholder="••••••••" required />
-            </div>
-
-            <button type="submit" class="btn-custom btn-primary-custom" style="width: 100%; margin-top: 8px;">
-                Danışmanı Kaydet
-            </button>
-        </form>
+    <div class="table-responsive-custom">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Sicil No</th>
+                    <th>Unvan ve Adı Soyadı</th>
+                    <th>Ana Sınıf</th>
+                    <th>Kurumsal E-posta</th>
+                    <th>Aktif Öğrenci</th>
+                    <th>Mezun Olabilir</th>
+                    <th>Formu Tamamlayan</th>
+                    <th style="text-align: right;">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var advisor in Model)
+                {
+                    <tr>
+                        <td><strong>@advisor.RegistryNumber</strong></td>
+                        <td>@advisor.DisplayName</td>
+                        <td>
+                            @if (advisor.PrimaryClassYear.HasValue)
+                            {
+                                <span class="badge-custom badge-info">@advisor.PrimaryClassYear. Sınıf</span>
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
+                        <td>@(advisor.Email ?? "-")</td>
+                        <td><strong>@advisor.ActiveStudentCount</strong></td>
+                        <td>@advisor.CanGraduateCount</td>
+                        <td>@advisor.FormCompletedCount / @advisor.ActiveStudentCount</td>
+                        <td style="text-align: right;">
+                            <a asp-area="Admin" asp-controller="Students" asp-action="Index" asp-route-AdvisorId="@advisor.AdvisorId" class="btn-custom btn-outline-custom btn-sm-custom">
+                                Öğrencilerini Gör
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>

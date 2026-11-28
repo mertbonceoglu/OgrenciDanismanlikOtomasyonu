@@ -1,0 +1,275 @@
+@using OgrenciDanismanlik.Web.Entities
+@using OgrenciDanismanlik.Web.Infrastructure
+@using OgrenciDanismanlik.Web.Services
+@{
+    var filter = ViewBag.Filter as StudentFilterModel ?? new StudentFilterModel();
+    var advisors = ViewBag.Advisors as List<Advisor>;
+    bool showAdvisorSelect = advisors is not null;
+    string exportUrl = ViewBag.ExportActionUrl as string ?? Url.Action("ExportExcel")!;
+    string indexUrl = ViewBag.FilterActionUrl as string ?? Url.Action("Index")!;
+    var qs = Context.Request.QueryString.Value ?? "";
+    int advCount = filter.ActiveAdvancedFilterCount;
+
+    var activeChips = new List<string>();
+    if (filter.ClassYear.HasValue) activeChips.Add($"{filter.ClassYear}. Sınıf");
+    if (filter.Status == "can_graduate") activeChips.Add("Mezun Olabilir");
+    else if (filter.Status == "archived") activeChips.Add("Mezun / Pasif Arşivi");
+    else if (filter.Status == "all") activeChips.Add("Tüm Kayıtlar");
+    if (filter.MinScore.HasValue) activeChips.Add($"Min Puan: {filter.MinScore}");
+    if (filter.MaxScore.HasValue) activeChips.Add($"Maks Puan: {filter.MaxScore}");
+    if (filter.MinGpa.HasValue) activeChips.Add($"Min GANO: {filter.MinGpa:0.00}");
+    if (filter.MaxGpa.HasValue) activeChips.Add($"Maks GANO: {filter.MaxGpa:0.00}");
+    if (!string.IsNullOrWhiteSpace(filter.FamilyCity)) activeChips.Add($"Aile İli: {filter.FamilyCity}");
+    if (!string.IsNullOrWhiteSpace(filter.BirthPlace)) activeChips.Add($"Doğum Yeri: {filter.BirthPlace}");
+    if (filter.BloodType.HasValue) activeChips.Add($"Kan: {filter.BloodType.Value.GetDisplayName()}");
+    if (filter.HasOfficialDisability == true) activeChips.Add("Resmi Engelli");
+    if (filter.HasNonReportedIssue == true) activeChips.Add("Raporsuz Özel Durum");
+    if (filter.IsMartyrOrVeteranChild == true) activeChips.Add("Şehit/Gazi Yakını");
+    if (filter.StayedInOrphanage == true) activeChips.Add("Yetiştirme Yurdu");
+    if (!string.IsNullOrWhiteSpace(filter.ScholarshipFilter)) activeChips.Add($"Burs: {filter.ScholarshipFilter}");
+    if (filter.FormCompleted.HasValue) activeChips.Add(filter.FormCompleted.Value ? "Form Onaylı" : "Form Bekleyen");
+}
+
+<div class="card-custom no-print" style="margin-bottom: 16px; padding: 14px 18px;">
+    <form method="get" action="@indexUrl" id="dynamicFilterForm">
+        <input type="hidden" name="Page" value="1" />
+        <!-- Tek Satır Sade Ana Arama Çubuğu -->
+        <div style="display: grid; grid-template-columns: 1.4fr 110px 150px 155px 96px auto; gap: 10px; align-items: end;">
+            <div>
+                <label class="form-label-custom">Öğrenci Ara</label>
+                <input type="text" name="Search" value="@filter.Search" placeholder="Öğrenci No veya Ad Soyad..." class="form-control-custom" />
+            </div>
+
+            <div>
+                <label class="form-label-custom">Sınıf</label>
+                <select name="ClassYear" class="form-control-custom">
+                    <option value="">Tümü</option>
+                    @for (int y = 1; y <= 4; y++)
+                    {
+                        <option value="@y" selected="@(filter.ClassYear == y)">@y. Sınıf</option>
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label-custom">Kayıt Durumu</label>
+                <select name="Status" class="form-control-custom">
+                    <option value="active" selected="@(filter.Status == "active")">Aktif Öğrenciler</option>
+                    <option value="can_graduate" selected="@(filter.Status == "can_graduate")">Mezun Olabilirler</option>
+                    <option value="archived" selected="@(filter.Status == "archived")">Mezun / Pasif Arşivi</option>
+                    <option value="all" selected="@(filter.Status == "all")">Tümü</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label-custom">Sıralama</label>
+                <select name="SortBy" class="form-control-custom">
+                    <option value="default" selected="@(filter.SortBy == "default")">Sınıf ve Ad</option>
+                    <option value="score_desc" selected="@(filter.SortBy == "score_desc")">Burs Puanı (Yüksekten)</option>
+                    <option value="gpa_desc" selected="@(filter.SortBy == "gpa_desc")">GANO (Yüksekten)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label-custom">Sayfa Başı</label>
+                <select name="PageSize" class="form-control-custom" onchange="this.form.submit()">
+                    <option value="15" selected="@(filter.PageSize == 15)">15</option>
+                    <option value="20" selected="@(filter.PageSize != 15 && filter.PageSize != 50 && filter.PageSize != 100)">20</option>
+                    <option value="50" selected="@(filter.PageSize == 50)">50</option>
+                    <option value="100" selected="@(filter.PageSize == 100)">100</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="submit" class="btn-custom btn-primary-custom btn-sm-custom">Filtrele</button>
+                <button type="button" class="btn-custom btn-outline-custom btn-sm-custom" onclick="toggleAdvancedFilter()">
+                    Detaylı Filtre @(advCount > 0 ? $"({advCount})" : "")
+                </button>
+                <a href="@(exportUrl + qs)" class="btn-custom btn-primary-custom btn-sm-custom" style="background-color: #15803d;">
+                    Excel'e Aktar
+                </a>
+            </div>
+        </div>
+
+        @if (activeChips.Any())
+        {
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-light); font-size: 11.5px;">
+                <span style="color: var(--text-muted); font-weight: 600;">Aktif Filtreler:</span>
+                @foreach (var chip in activeChips)
+                {
+                    <span class="badge-custom badge-info">@chip</span>
+                }
+                <a href="@indexUrl" style="margin-left: auto; font-size: 12px; font-weight: 600;">Tümünü Temizle</a>
+            </div>
+        }
+
+        <!-- Detaylı Kriterler Paneli: Yalnızca kullanıcı "Detaylı Filtre"ye tıkladığında açılır, sayfa yenilendiğinde kapalı başlar -->
+        <div id="advancedFilterPanel" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-color);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+                @if (showAdvisorSelect)
+                {
+                    <div>
+                        <label class="form-label-custom">Danışman</label>
+                        <select name="AdvisorId" class="form-control-custom">
+                            <option value="">Tüm Danışmanlar</option>
+                            @foreach (var adv in advisors!)
+                            {
+                                <option value="@adv.Id" selected="@(filter.AdvisorId == adv.Id)">@adv.DisplayName</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div>
+                    <label class="form-label-custom">Burs Puanı (En Az)</label>
+                    <input type="number" name="MinScore" value="@filter.MinScore" min="0" max="100" placeholder="Örn: 70" class="form-control-custom" />
+                </div>
+
+                <div>
+                    <label class="form-label-custom">GANO (En Az)</label>
+                    <input type="number" step="0.01" name="MinGpa" value="@(filter.MinGpa?.ToString(System.Globalization.CultureInfo.InvariantCulture))" min="0" max="4" placeholder="Örn: 3.50" class="form-control-custom" />
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Mezuniyet Durumu</label>
+                    <select name="CanGraduate" class="form-control-custom">
+                        <option value="">Fark Etmez</option>
+                        <option value="true" selected="@(filter.CanGraduate == true)">Mezun Olabilir</option>
+                        <option value="false" selected="@(filter.CanGraduate == false)">Mezuniyet Aşamasında Değil</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Doğum Yeri</label>
+                    <input type="text" name="BirthPlace" value="@filter.BirthPlace" placeholder="Örn: Ankara" class="form-control-custom" />
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Ailesinin Yaşadığı İl</label>
+                    <input type="text" name="FamilyCity" value="@filter.FamilyCity" placeholder="Örn: Ankara" class="form-control-custom" />
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Kan Grubu</label>
+                    <select name="BloodType" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        @foreach (var bt in Enum.GetValues<BloodType>())
+                        {
+                            <option value="@((int)bt)" selected="@(filter.BloodType == bt)">@bt.GetDisplayName()</option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Burs / Kredi Durumu</label>
+                    <select name="ScholarshipFilter" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        <option value="any_grant" selected="@(filter.ScholarshipFilter == "any_grant")">Karşılıksız Burs Alanlar</option>
+                        <option value="none_grant" selected="@(filter.ScholarshipFilter == "none_grant")">Hiç Burs Almayanlar</option>
+                        <option value="kyk_grant" selected="@(filter.ScholarshipFilter == "kyk_grant")">KYK Bursu Alanlar</option>
+                        <option value="other_grant" selected="@(filter.ScholarshipFilter == "other_grant")">Diğer Kurum Bursu Alanlar</option>
+                        <option value="loan" selected="@(filter.ScholarshipFilter == "loan")">KYK Öğrenim Kredisi Alanlar</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Resmi Engel Raporu</label>
+                    <select name="HasOfficialDisability" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        <option value="true" selected="@(filter.HasOfficialDisability == true)">Var (Raporlu)</option>
+                        <option value="false" selected="@(filter.HasOfficialDisability == false)">Yok</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Raporsuz Özel Durum</label>
+                    <select name="HasNonReportedIssue" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        <option value="true" selected="@(filter.HasNonReportedIssue == true)">Var (Belgesiz)</option>
+                        <option value="false" selected="@(filter.HasNonReportedIssue == false)">Yok</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Şehit / Gazi Yakını</label>
+                    <select name="IsMartyrOrVeteranChild" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        <option value="true" selected="@(filter.IsMartyrOrVeteranChild == true)">Evet</option>
+                        <option value="false" selected="@(filter.IsMartyrOrVeteranChild == false)">Hayır</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Yetiştirme Yurdu</label>
+                    <select name="StayedInOrphanage" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        <option value="true" selected="@(filter.StayedInOrphanage == true)">Evet</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Öğrenci Barınma</label>
+                    <select name="HousingType" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        @foreach (var ht in Enum.GetValues<HousingType>())
+                        {
+                            <option value="@((int)ht)" selected="@(filter.HousingType == ht)">@ht.GetDisplayName()</option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Aile Ev Durumu</label>
+                    <select name="FamilyHousingType" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        @foreach (var fht in Enum.GetValues<FamilyHousingType>())
+                        {
+                            <option value="@((int)fht)" selected="@(filter.FamilyHousingType == fht)">@fht.GetDisplayName()</option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Min Okuyan Kardeş</label>
+                    <input type="number" name="MinStudyingSiblings" value="@filter.MinStudyingSiblings" min="0" class="form-control-custom" />
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Maks Aile Geliri (TL)</label>
+                    <input type="number" name="MaxFamilyIncome" value="@filter.MaxFamilyIncome" min="0" class="form-control-custom" />
+                </div>
+
+                <div>
+                    <label class="form-label-custom">Form Durumu</label>
+                    <select name="FormCompleted" class="form-control-custom">
+                        <option value="">Tümü</option>
+                        <option value="true" selected="@(filter.FormCompleted == true)">Onaylananlar</option>
+                        <option value="false" selected="@(filter.FormCompleted == false)">Bekleyenler</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+                <a href="@indexUrl" class="btn-custom btn-outline-custom btn-sm-custom">Filtreleri Sıfırla</a>
+                <button type="submit" class="btn-custom btn-primary-custom btn-sm-custom">Kriterleri Uygula</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    function toggleAdvancedFilter() {
+        const p = document.getElementById('advancedFilterPanel');
+        if (p) p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    }
+    (function syncFilterSelects() {
+        const setVal = (name, val) => {
+            if (!val) return;
+            const el = document.querySelector('#dynamicFilterForm [name="' + name + '"]');
+            if (el) el.value = val;
+        };
+        setVal('BloodType', '@((int?)filter.BloodType)');
+        setVal('HousingType', '@((int?)filter.HousingType)');
+        setVal('FamilyHousingType', '@((int?)filter.FamilyHousingType)');
+    })();
+</script>

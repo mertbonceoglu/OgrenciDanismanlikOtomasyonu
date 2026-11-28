@@ -2,537 +2,689 @@
 @using OgrenciDanismanlik.Web.Entities
 @using OgrenciDanismanlik.Web.Infrastructure
 @{
-    ViewData["Title"] = "Öğrenci Bilgi Formu (TF-ÖİŞL-13)";
+    ViewData["Title"] = "Öğrenci Bilgi Formu";
     Layout = "_Layout";
+    var photoSrc = !string.IsNullOrEmpty(Model.ExistingPhotoPath)
+        ? Url.Content("~/" + Model.ExistingPhotoPath.TrimStart('/'))
+        : null;
+    string[] cities =
+    [
+        "Adana","Adıyaman","Afyonkarahisar","Ağrı","Aksaray","Amasya","Ankara","Antalya","Ardahan","Artvin",
+        "Aydın","Balıkesir","Bartın","Batman","Bayburt","Bilecik","Bingöl","Bitlis","Bolu","Burdur","Bursa",
+        "Çanakkale","Çankırı","Çorum","Denizli","Diyarbakır","Düzce","Edirne","Elazığ","Erzincan","Erzurum",
+        "Eskişehir","Gaziantep","Giresun","Gümüşhane","Hakkari","Hatay","Iğdır","Isparta","İstanbul","İzmir",
+        "Kahramanmaraş","Karabük","Karaman","Kars","Kastamonu","Kayseri","Kilis","Kırıkkale","Kırklareli","Kırşehir",
+        "Kocaeli","Konya","Kütahya","Malatya","Manisa","Mardin","Mersin","Muğla","Muş","Nevşehir","Niğde","Ordu",
+        "Osmaniye","Rize","Sakarya","Samsun","Şanlıurfa","Siirt","Sinop","Şırnak","Sivas","Tekirdağ","Tokat",
+        "Trabzon","Tunceli","Uşak","Van","Yalova","Yozgat","Zonguldak"
+    ];
 }
 
-<!-- Top Read-only OBIS Card -->
-<div class="card-custom" style="margin-bottom: 24px; background: #f8fafc; border: 1px solid #cbd5e1;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
-        <div style="font-weight: 800; font-size: 14px; color: var(--primary-800); display: flex; align-items: center; gap: 8px;">
-            <span>🏛️</span> ÖĞRENCİ BİLGİ FORMU (TF-ÖİŞL-13) - OBİS Resmi Kayıt Bilgileri
+<!-- OBİS Sabit Öğrenci Özeti -->
+<div class="card-custom" style="margin-bottom: 18px; padding: 14px 18px; background: #fbfcfe;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px;">
+            <div><span style="color: var(--text-muted);">Öğrenci:</span> <strong>@Model.FullName (@Model.StudentNumber)</strong></div>
+            <div><span style="color: var(--text-muted);">Bölüm / Sınıf:</span> <strong>@Model.DepartmentName • @Model.ClassYear. Sınıf (@Model.EducationType.GetDisplayName())</strong></div>
+            <div><span style="color: var(--text-muted);">GANO:</span> <strong>@(Model.Gpa.HasValue ? Model.Gpa.Value.ToString("0.00") : "-")</strong></div>
+            <div>
+                <span style="color: var(--text-muted);">Durum:</span>
+                @if (Model.CanGraduate)
+                {
+                    <span class="badge-custom badge-info">Mezun Olabilir</span>
+                }
+                else
+                {
+                    <span class="badge-custom badge-success">Aktif</span>
+                }
+            </div>
         </div>
-        <div>
+        <div style="display: flex; gap: 8px; align-items: center;">
             @if (Model.FormCompletedAt.HasValue)
             {
-                <span class="badge-custom badge-success">✓ Form Onaylandı (@Model.FormCompletedAt.Value.ToString("dd.MM.yyyy"))</span>
+                <span class="badge-custom badge-success">Onaylandı (@Model.FormCompletedAt.Value.ToString("dd.MM.yyyy"))</span>
             }
             else
             {
-                <span class="badge-custom badge-warning">⏳ Form Onayı Bekleniyor</span>
+                <span class="badge-custom badge-warning">Onay Bekliyor</span>
             }
+            <a asp-area="Student" asp-controller="Form" asp-action="DownloadMyPdf" class="btn-custom btn-outline-custom btn-sm-custom">
+                Dolu PDF İndir
+            </a>
         </div>
-    </div>
-
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; font-size: 13px;">
-        <div><span style="color: var(--text-muted);">Adı Soyadı:</span> <strong>@Model.FullName</strong></div>
-        <div><span style="color: var(--text-muted);">Öğrenci No:</span> <code>@Model.StudentNumber</code></div>
-        <div><span style="color: var(--text-muted);">T.C. Kimlik No:</span> <strong>@Model.NationalId</strong></div>
-        <div><span style="color: var(--text-muted);">Bölümü:</span> <strong>@Model.DepartmentName</strong></div>
-        <div><span style="color: var(--text-muted);">Öğretim Türü:</span> <strong>@Model.EducationType.GetDisplayName()</strong></div>
-        <div>
-            <span style="color: var(--text-muted);">GANO:</span> 
-            <strong>@(Model.Gpa.HasValue ? Model.Gpa.Value.ToString("0.00") : "Yok")</strong>
-        </div>
-    </div>
-    <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px; font-style: italic;">
-        * Yukarıdaki bilgiler üniversite öğrenci bilgi sisteminden (OBİS) otomatik aktarılmıştır ve değiştirilemez.
     </div>
 </div>
 
 <form asp-area="Student" asp-controller="Form" asp-action="Save" method="post" enctype="multipart/form-data">
     @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="WebcamPhotoBase64" id="webcamPhotoInput" />
 
-    <!-- Wizard Navigation Tabs -->
     <div class="wizard-nav">
         <button type="button" class="wizard-tab-btn active" onclick="switchTab(1)" id="tab-btn-1">
-            <span class="tab-number">1</span> Kişisel & İletişim
+            <span class="tab-number">1</span> Kişisel ve İletişim
         </button>
         <button type="button" class="wizard-tab-btn" onclick="switchTab(2)" id="tab-btn-2">
-            <span class="tab-number">2</span> Sağlık & Özel Durum
+            <span class="tab-number">2</span> Sağlık ve Özel Durum
         </button>
         <button type="button" class="wizard-tab-btn" onclick="switchTab(3)" id="tab-btn-3">
-            <span class="tab-number">3</span> Anne & Baba Bilgileri
+            <span class="tab-number">3</span> Anne ve Baba Bilgileri
         </button>
         <button type="button" class="wizard-tab-btn" onclick="switchTab(4)" id="tab-btn-4">
-            <span class="tab-number">4</span> Aile, Kardeşler & Ekonomi
+            <span class="tab-number">4</span> Aile, Burslar ve Ekonomi
         </button>
     </div>
 
-    <!-- TAB 1: Kişisel & İletişim -->
+    <!-- SEKME 1: Kişisel & İletişim + Webcam -->
     <div class="wizard-content" id="tab-content-1">
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h3 class="card-title-custom"><span>👤</span> 1. Kişisel ve İletişim Bilgileri</h3>
-            </div>
+        <div class="card-custom" style="border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);">
+            <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-light);">
+                <div class="obis-photo-frame" style="width: 90px; height: 110px;">
+                    @if (!string.IsNullOrEmpty(photoSrc))
+                    {
+                        <img src="@photoSrc" id="photoPreview" alt="Fotoğraf" />
+                    }
+                    else
+                    {
+                        <span id="photoPlaceholder" style="font-size: 11px; color: var(--text-muted); text-align: center;">Fotoğraf Yok</span>
+                        <img id="photoPreview" style="display: none;" alt="Fotoğraf" />
+                    }
+                </div>
 
-            <!-- Photo Upload Area -->
-            <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-subtle);">
-                @if (!string.IsNullOrEmpty(Model.ExistingPhotoPath))
-                {
-                    <img src="@Model.ExistingPhotoPath" id="photoPreview" alt="Fotoğraf" 
-                         style="width: 80px; height: 95px; border-radius: var(--radius-md); object-fit: cover; border: 2px solid var(--border-subtle);" />
-                }
-                else
-                {
-                    <div id="photoPlaceholder" style="width: 80px; height: 95px; border-radius: var(--radius-md); background: var(--bg-subtle); display: flex; align-items: center; justify-content: center; font-size: 28px; border: 2px dashed var(--border-subtle);">
-                        📷
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <label class="form-label-custom" style="margin-bottom: 0;">Güncel Vesikalık Fotoğraf (Dosyadan Yükle veya Webcam ile Çek)</label>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <input type="file" asp-for="PhotoFile" accept="image/*" class="form-control-custom" style="padding: 5px; max-width: 280px;" onchange="previewImage(this);" />
+                        <button type="button" class="btn-custom btn-outline-custom btn-sm-custom" onclick="openWebcamModal()">
+                            Webcam ile Fotoğraf Çek
+                        </button>
                     </div>
-                    <img id="photoPreview" style="display: none; width: 80px; height: 95px; border-radius: var(--radius-md); object-fit: cover; border: 2px solid var(--border-subtle);" />
-                }
-
-                <div>
-                    <label class="form-label-custom">Vesikalık / Profil Fotoğrafı</label>
-                    <input type="file" asp-for="PhotoFile" accept="image/*" class="form-control-custom" style="padding: 6px;" onchange="previewImage(this);" />
-                    <small style="color: var(--text-muted); font-size: 11px;">Maksimum 5MB (JPG, PNG). Danışman hocanızın öğrenci listesinde görünecektir.</small>
+                    <small style="color: var(--text-muted); font-size: 11px;">JPG, PNG veya WEBP formatında, en fazla 5 MB. Kameradan çekilen fotoğraf otomatik kırpılır.</small>
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px;">
                 <div class="form-group-custom">
-                    <label asp-for="BloodType" class="form-label-custom">Kan Grubu</label>
+                    <label asp-for="BloodType" class="form-label-custom">Kan Grubu *</label>
                     <select asp-for="BloodType" class="form-control-custom" asp-items="Html.GetEnumSelectList<BloodType>()">
-                        <option value="">-- Seçiniz --</option>
+                        <option value="">Seçiniz</option>
                     </select>
                 </div>
 
                 <div class="form-group-custom">
-                    <label asp-for="Phone" class="form-label-custom">Cep Telefonu</label>
-                    <input asp-for="Phone" class="form-control-custom" placeholder="05XXXXXXXXX" />
+                    <label asp-for="Phone" class="form-label-custom">Cep Telefonu *</label>
+                    <input asp-for="Phone" class="form-control-custom" placeholder="05XX XXX XX XX" />
                 </div>
 
                 <div class="form-group-custom">
-                    <label asp-for="Email" class="form-label-custom">E-posta Adresi</label>
-                    <input asp-for="Email" class="form-control-custom" placeholder="ogrenci@eposta.com" />
+                    <label asp-for="Email" class="form-label-custom">E-posta Adresi *</label>
+                    <input asp-for="Email" class="form-control-custom" placeholder="ornek@ogr.selcuk.edu.tr" />
                 </div>
 
                 <div class="form-group-custom">
-                    <label asp-for="BirthPlace" class="form-label-custom">Doğum Yeri</label>
-                    <input asp-for="BirthPlace" class="form-control-custom" placeholder="Örn: Ankara" />
+                    <label asp-for="BirthPlace" class="form-label-custom">Doğum Yeri (İl)</label>
+                    <input asp-for="BirthPlace" list="turkeyCitiesList" class="form-control-custom" placeholder="Örn: Ankara" />
                 </div>
 
                 <div class="form-group-custom">
-                    <label asp-for="BirthDate" class="form-label-custom">Doğum Tarihi</label>
+                    <label asp-for="BirthDate" class="form-label-custom">Doğum Tarihi *</label>
                     <input asp-for="BirthDate" type="date" class="form-control-custom" />
                 </div>
 
                 <div class="form-group-custom">
-                    <label asp-for="Nationality" class="form-label-custom">Uyruğu</label>
-                    <input asp-for="Nationality" class="form-control-custom" placeholder="Örn: T.C." />
-                </div>
-
-                <div class="form-group-custom">
-                    <label asp-for="HousingType" class="form-label-custom">Barınma Türü</label>
+                    <label asp-for="HousingType" class="form-label-custom">Kaldığı Yer / Barınma Türü *</label>
                     <select asp-for="HousingType" class="form-control-custom" asp-items="Html.GetEnumSelectList<HousingType>()" onchange="toggleHousingOther(this.value)">
-                        <option value="">-- Seçiniz --</option>
+                        <option value="">Seçiniz</option>
                     </select>
                 </div>
 
                 <div class="form-group-custom" id="housingOtherGroup" style="@(Model.HousingType == HousingType.Other ? "" : "display:none;")">
                     <label asp-for="HousingTypeOther" class="form-label-custom">Diğer Barınma Açıklaması</label>
-                    <input asp-for="HousingTypeOther" class="form-control-custom" placeholder="Belirtiniz..." />
+                    <input asp-for="HousingTypeOther" class="form-control-custom" />
                 </div>
 
                 <div class="form-group-custom" style="grid-column: 1 / -1;">
-                    <label asp-for="Address" class="form-label-custom">İkamet / Kaldığı Adres</label>
-                    <textarea asp-for="Address" rows="2" class="form-control-custom" placeholder="Öğrenim süresince kaldığınız ev / yurt adresi"></textarea>
+                    <label asp-for="Address" class="form-label-custom">Öğrenim Süresince İkamet Adresi *</label>
+                    <textarea asp-for="Address" rows="2" class="form-control-custom"></textarea>
                 </div>
 
                 <div class="form-group-custom" style="grid-column: 1 / -1;">
                     <label asp-for="PreviousSchool" class="form-label-custom">Önceki Mezun Olduğu Okul (Lise)</label>
-                    <input asp-for="PreviousSchool" class="form-control-custom" placeholder="Örn: Fen Lisesi, Anadolu Lisesi..." />
+                    <input asp-for="PreviousSchool" class="form-control-custom" />
                 </div>
             </div>
 
-            <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
-                <button type="button" class="btn-custom btn-primary-custom" onclick="switchTab(2)">İleri: Sağlık & Özel Durum →</button>
+            <div style="display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light);">
+                <button type="button" class="btn-custom btn-primary-custom" onclick="switchTab(2)">Sonraki Bölüm: Sağlık ve Özel Durum</button>
             </div>
         </div>
     </div>
 
-    <!-- TAB 2: Sağlık & Özel Durum -->
+    <!-- SEKME 2: Sağlık & Resmi / Raporsuz Özel Durum -->
     <div class="wizard-content" id="tab-content-2" style="display: none;">
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h3 class="card-title-custom"><span>🩺</span> 2. Sağlık ve Özel Durum</h3>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 20px;">
-                <!-- Engel Durumu -->
-                <div style="padding: 16px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-                    <label style="display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer;">
-                        <input type="checkbox" asp-for="HasDisability" id="chkDisability" onchange="toggleDisability(this.checked)" style="width: 18px; height: 18px;" />
-                        <span>Herhangi bir engel durumunuz var mı?</span>
+        <div class="card-custom" style="border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);">
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div style="padding: 14px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <label style="display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer;">
+                        <input type="checkbox" asp-for="HasDisability" id="chkDisability" onchange="toggleDisability(this.checked)" style="width: 16px; height: 16px;" />
+                        <span>Resmi sağlık kurulu engel raporum var</span>
                     </label>
 
-                    <div id="disabilityDetails" style="margin-top: 14px; @(Model.HasDisability ? "" : "display: none;") display: grid; grid-template-columns: 1fr 2fr; gap: 14px;">
+                    <div id="disabilityDetails" style="margin-top: 12px; @(Model.HasDisability ? "display: grid;" : "display: none;") grid-template-columns: 160px 1fr; gap: 12px;">
                         <div>
                             <label asp-for="DisabilityPercentage" class="form-label-custom">Engel Oranı (%)</label>
-                            <input asp-for="DisabilityPercentage" type="number" min="0" max="100" class="form-control-custom" placeholder="Örn: 40" />
+                            <input asp-for="DisabilityPercentage" type="number" min="0" max="100" class="form-control-custom" />
                         </div>
                         <div>
-                            <label asp-for="DisabilityDescription" class="form-label-custom">Engel Açıklaması</label>
-                            <input asp-for="DisabilityDescription" class="form-control-custom" placeholder="Engelin türü veya durumu" />
+                            <label asp-for="DisabilityDescription" class="form-label-custom">Resmi Engel Açıklaması</label>
+                            <input asp-for="DisabilityDescription" class="form-control-custom" placeholder="Raporunuzdaki engel türü..." />
                         </div>
                     </div>
                 </div>
 
-                <!-- Kronik Hastalık -->
-                <div style="padding: 16px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-                    <label style="display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer;">
-                        <input type="checkbox" asp-for="HasChronicIllness" id="chkChronic" onchange="toggleChronic(this.checked)" style="width: 18px; height: 18px;" />
-                        <span>Sürekli takip gerektiren kronik bir hastalığınız var mı?</span>
+                <div style="padding: 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-sm);">
+                    <label style="display: flex; align-items: center; gap: 10px; font-weight: 600; color: #92400e; cursor: pointer;">
+                        <input type="checkbox" asp-for="HasNonReportedIssue" id="chkNonReported" onchange="toggleNonReported(this.checked)" style="width: 16px; height: 16px;" />
+                        <span>Raporum olmasa da ders/sınavlarda danışmanımın bilmesini istediğim sağlık veya fiziksel bir problemim var</span>
+                    </label>
+                    <div style="font-size: 11.5px; color: #78350f; margin-top: 4px; margin-left: 26px;">
+                        Örn: Uzaktan tahtayı göremiyorum, ön sıralarda oturmam gerekiyor; hafif işitme güçlüğü vb.
+                    </div>
+
+                    <div id="nonReportedDetails" style="margin-top: 10px; @(Model.HasNonReportedIssue ? "" : "display: none;")">
+                        <label asp-for="NonReportedIssueDescription" class="form-label-custom">Raporsuz Özel Durum Açıklaması</label>
+                        <textarea asp-for="NonReportedIssueDescription" rows="2" class="form-control-custom" placeholder="Yaşadığınız problemi kısaca açıklayınız..."></textarea>
+                    </div>
+                </div>
+
+                <div style="padding: 14px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <label style="display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer;">
+                        <input type="checkbox" asp-for="HasChronicIllness" id="chkChronic" onchange="toggleChronic(this.checked)" style="width: 16px; height: 16px;" />
+                        <span>Sürekli takip gerektiren kronik hastalığım var</span>
                     </label>
 
-                    <div id="chronicDetails" style="margin-top: 14px; @(Model.HasChronicIllness ? "" : "display: none;")">
+                    <div id="chronicDetails" style="margin-top: 12px; @(Model.HasChronicIllness ? "" : "display: none;")">
                         <label asp-for="ChronicIllnessDescription" class="form-label-custom">Kronik Hastalık Açıklaması</label>
-                        <input asp-for="ChronicIllnessDescription" class="form-control-custom" placeholder="Örn: Tip 1 Diyabet, Astım vb." />
+                        <input asp-for="ChronicIllnessDescription" class="form-control-custom" />
                     </div>
                 </div>
 
-                <!-- Özel Durumlar -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
-                    <div style="padding: 16px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-                        <label style="display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer;">
-                            <input type="checkbox" asp-for="IsMartyrOrVeteranChild" style="width: 18px; height: 18px;" />
-                            <span>Şehit veya Gazi Çocuğu musunuz?</span>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+                    <div style="padding: 12px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <label style="display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer;">
+                            <input type="checkbox" asp-for="IsMartyrOrVeteranChild" style="width: 16px; height: 16px;" />
+                            <span>Şehit veya Gazi Yakınıyım</span>
                         </label>
                     </div>
 
-                    <div style="padding: 16px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-                        <label style="display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer;">
-                            <input type="checkbox" asp-for="StayedInOrphanage" style="width: 18px; height: 18px;" />
-                            <span>Yetiştirme Yurdunda Kaldınız mı?</span>
+                    <div style="padding: 12px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <label style="display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer;">
+                            <input type="checkbox" asp-for="StayedInOrphanage" style="width: 16px; height: 16px;" />
+                            <span>Yetiştirme Yurdunda Kaldım</span>
+                        </label>
+                    </div>
+
+                    <div style="padding: 12px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <label style="display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer;">
+                            <input type="checkbox" asp-for="IsDisasterVictim" style="width: 16px; height: 16px;" />
+                            <span>Son 1 Yılda Doğal Afet Mağduruyum</span>
+                        </label>
+                    </div>
+
+                    <div style="padding: 12px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <label style="display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer;">
+                            <input type="checkbox" asp-for="IsNationalAthlete" style="width: 16px; height: 16px;" />
+                            <span>Milli Sporcuyum</span>
                         </label>
                     </div>
                 </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; margin-top: 24px;">
-                <button type="button" class="btn-custom btn-outline-custom" onclick="switchTab(1)">← Geri</button>
-                <button type="button" class="btn-custom btn-primary-custom" onclick="switchTab(3)">İleri: Anne & Baba →</button>
+            <div style="display: flex; justify-content: space-between; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-light);">
+                <button type="button" class="btn-custom btn-outline-custom" onclick="switchTab(1)">Önceki Bölüm</button>
+                <button type="button" class="btn-custom btn-primary-custom" onclick="switchTab(3)">Sonraki Bölüm: Anne ve Baba Bilgileri</button>
             </div>
         </div>
     </div>
 
-    <!-- TAB 3: Anne & Baba Bilgileri -->
+    <!-- SEKME 3: Anne & Baba Bilgileri (Çalışıyor / Çalışmıyor / Emekli kuralıyla) -->
     <div class="wizard-content" id="tab-content-3" style="display: none;">
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h3 class="card-title-custom"><span>👨‍👩‍👧</span> 3. Anne ve Baba Bilgileri</h3>
-            </div>
+        <div class="card-custom" style="border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <!-- ANNE -->
+                <div style="padding: 16px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <div style="font-weight: 700; color: var(--su-navy); padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color);">ANNE BİLGİLERİ</div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
-                <!-- ANNE SÜTUNU -->
-                <div style="padding: 18px; background: #fdf2f8; border-radius: var(--radius-md); border: 1px solid #fbcfe8;">
-                    <h4 style="color: #9d174d; margin-bottom: 14px; font-weight: 800;">👩 ANNE BİLGİLERİ</h4>
-
-                    <div class="form-group-custom">
-                        <label class="form-label-custom">Adı Soyadı</label>
-                        <input asp-for="Mother.FullName" class="form-control-custom" />
+                    <div class="form-group-custom" style="padding-bottom: 10px; border-bottom: 1px solid var(--border-light);">
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer;">
+                            <input type="checkbox" asp-for="Mother.IsAlive" id="chkMotherAlive" onchange="updateParentFields('mother')" style="width: 16px; height: 16px;" />
+                            <span>Sağ (Hayatta)</span>
+                        </label>
+                        <div id="motherDeathGroup" style="margin-top: 8px; @(Model.Mother.IsAlive ? "display:none;" : "")">
+                            <label class="form-label-custom">Vefat Yılı</label>
+                            <input asp-for="Mother.DeathYear" type="number" class="form-control-custom" />
+                        </div>
                     </div>
 
-                    <div class="form-group-custom">
-                        <label class="form-label-custom">Cep Telefonu</label>
-                        <input asp-for="Mother.Phone" class="form-control-custom" placeholder="05XXXXXXXXX" />
-                    </div>
+                    <div class="form-group-custom"><label class="form-label-custom">Adı Soyadı</label><input asp-for="Mother.FullName" class="form-control-custom" /></div>
+                    <div class="form-group-custom"><label class="form-label-custom">Cep Telefonu</label><input asp-for="Mother.Phone" id="motherPhone" class="form-control-custom" /></div>
 
                     <div class="form-group-custom">
-                        <label class="form-label-custom">Mesleği</label>
-                        <input asp-for="Mother.Occupation" class="form-control-custom" placeholder="Örn: Öğretmen, Emekli, Ev Hanımı" />
+                        <label class="form-label-custom">Çalışma Durumu</label>
+                        <select asp-for="Mother.EmploymentStatus" id="motherEmployment" class="form-control-custom" asp-items="Html.GetEnumSelectList<ParentEmploymentStatus>()" onchange="updateParentFields('mother')">
+                            <option value="">Seçiniz</option>
+                        </select>
+                        <small style="color: var(--text-muted); font-size: 11px;">Meslek ve iş yeri yalnızca "Çalışıyor" seçilirse doldurulabilir.</small>
                     </div>
 
-                    <div class="form-group-custom">
-                        <label class="form-label-custom">İş Yerinin Adı</label>
-                        <input asp-for="Mother.Workplace" class="form-control-custom" />
-                    </div>
-
+                    <div class="form-group-custom"><label class="form-label-custom">Mesleği</label><input asp-for="Mother.Occupation" id="motherOccupation" class="form-control-custom" /></div>
+                    <div class="form-group-custom"><label class="form-label-custom">İş Yerinin Adı</label><input asp-for="Mother.Workplace" id="motherWorkplace" class="form-control-custom" /></div>
                     <div class="form-group-custom">
                         <label class="form-label-custom">Öğrenim Durumu</label>
-                        <select asp-for="Mother.EducationLevel" class="form-control-custom" asp-items="Html.GetEnumSelectList<EducationLevel>()">
-                            <option value="">-- Seçiniz --</option>
-                        </select>
+                        <select asp-for="Mother.EducationLevel" class="form-control-custom" asp-items="Html.GetEnumSelectList<EducationLevel>()"><option value="">Seçiniz</option></select>
                     </div>
-
-                    <div class="form-group-custom">
-                        <label class="form-label-custom">Aylık Geliri (TL)</label>
-                        <input asp-for="Mother.MonthlyIncome" type="number" step="0.01" class="form-control-custom" placeholder="0.00" />
-                    </div>
-
-                    <div class="form-group-custom">
+                    <div class="form-group-custom"><label class="form-label-custom">Aylık Geliri (TL)</label><input asp-for="Mother.MonthlyIncome" id="motherIncome" type="number" step="0.01" class="form-control-custom" /></div>
+                    <div class="form-group-custom" style="margin-bottom: 0;">
                         <label class="form-label-custom">Sosyal Güvencesi</label>
-                        <select asp-for="Mother.HasSocialSecurity" class="form-control-custom">
-                            <option value="">-- Seçiniz --</option>
-                            <option value="true">Var (SGK, Bağkur, Emekli Sandığı)</option>
-                            <option value="false">Yok</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group-custom" style="padding-top: 10px; border-top: 1px dashed #fbcfe8;">
-                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer;">
-                            <input type="checkbox" asp-for="Mother.IsAlive" id="chkMotherAlive" onchange="toggleParentDeath('Mother', this.checked)" style="width: 18px; height: 18px;" />
-                            <span>Hayatta mı? (Sağ)</span>
-                        </label>
-                        <div id="motherDeathGroup" style="margin-top: 10px; @(Model.Mother.IsAlive ? "display:none;" : "")">
-                            <label class="form-label-custom">Vefat Yılı</label>
-                            <input asp-for="Mother.DeathYear" type="number" class="form-control-custom" placeholder="Örn: 2018" />
-                        </div>
+                        <select asp-for="Mother.HasSocialSecurity" class="form-control-custom"><option value="">Seçiniz</option><option value="true">Var</option><option value="false">Yok</option></select>
                     </div>
                 </div>
 
-                <!-- BABA SÜTUNU -->
-                <div style="padding: 18px; background: #f0fdf4; border-radius: var(--radius-md); border: 1px solid #bbf7d0;">
-                    <h4 style="color: #166534; margin-bottom: 14px; font-weight: 800;">👨 BABA BİLGİLERİ</h4>
+                <!-- BABA -->
+                <div style="padding: 16px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <div style="font-weight: 700; color: var(--su-navy); padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color);">BABA BİLGİLERİ</div>
 
-                    <div class="form-group-custom">
-                        <label class="form-label-custom">Adı Soyadı</label>
-                        <input asp-for="Father.FullName" class="form-control-custom" />
+                    <div class="form-group-custom" style="padding-bottom: 10px; border-bottom: 1px solid var(--border-light);">
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer;">
+                            <input type="checkbox" asp-for="Father.IsAlive" id="chkFatherAlive" onchange="updateParentFields('father')" style="width: 16px; height: 16px;" />
+                            <span>Sağ (Hayatta)</span>
+                        </label>
+                        <div id="fatherDeathGroup" style="margin-top: 8px; @(Model.Father.IsAlive ? "display:none;" : "")">
+                            <label class="form-label-custom">Vefat Yılı</label>
+                            <input asp-for="Father.DeathYear" type="number" class="form-control-custom" />
+                        </div>
                     </div>
 
-                    <div class="form-group-custom">
-                        <label class="form-label-custom">Cep Telefonu</label>
-                        <input asp-for="Father.Phone" class="form-control-custom" placeholder="05XXXXXXXXX" />
-                    </div>
+                    <div class="form-group-custom"><label class="form-label-custom">Adı Soyadı</label><input asp-for="Father.FullName" class="form-control-custom" /></div>
+                    <div class="form-group-custom"><label class="form-label-custom">Cep Telefonu</label><input asp-for="Father.Phone" id="fatherPhone" class="form-control-custom" /></div>
 
                     <div class="form-group-custom">
-                        <label class="form-label-custom">Mesleği</label>
-                        <input asp-for="Father.Occupation" class="form-control-custom" placeholder="Örn: Mühendis, Esnaf, Emekli" />
+                        <label class="form-label-custom">Çalışma Durumu</label>
+                        <select asp-for="Father.EmploymentStatus" id="fatherEmployment" class="form-control-custom" asp-items="Html.GetEnumSelectList<ParentEmploymentStatus>()" onchange="updateParentFields('father')">
+                            <option value="">Seçiniz</option>
+                        </select>
+                        <small style="color: var(--text-muted); font-size: 11px;">Meslek ve iş yeri yalnızca "Çalışıyor" seçilirse doldurulabilir.</small>
                     </div>
 
-                    <div class="form-group-custom">
-                        <label class="form-label-custom">İş Yerinin Adı</label>
-                        <input asp-for="Father.Workplace" class="form-control-custom" />
-                    </div>
-
+                    <div class="form-group-custom"><label class="form-label-custom">Mesleği</label><input asp-for="Father.Occupation" id="fatherOccupation" class="form-control-custom" /></div>
+                    <div class="form-group-custom"><label class="form-label-custom">İş Yerinin Adı</label><input asp-for="Father.Workplace" id="fatherWorkplace" class="form-control-custom" /></div>
                     <div class="form-group-custom">
                         <label class="form-label-custom">Öğrenim Durumu</label>
-                        <select asp-for="Father.EducationLevel" class="form-control-custom" asp-items="Html.GetEnumSelectList<EducationLevel>()">
-                            <option value="">-- Seçiniz --</option>
-                        </select>
+                        <select asp-for="Father.EducationLevel" class="form-control-custom" asp-items="Html.GetEnumSelectList<EducationLevel>()"><option value="">Seçiniz</option></select>
                     </div>
-
-                    <div class="form-group-custom">
-                        <label class="form-label-custom">Aylık Geliri (TL)</label>
-                        <input asp-for="Father.MonthlyIncome" type="number" step="0.01" class="form-control-custom" placeholder="0.00" />
-                    </div>
-
-                    <div class="form-group-custom">
+                    <div class="form-group-custom"><label class="form-label-custom">Aylık Geliri (TL)</label><input asp-for="Father.MonthlyIncome" id="fatherIncome" type="number" step="0.01" class="form-control-custom" /></div>
+                    <div class="form-group-custom" style="margin-bottom: 0;">
                         <label class="form-label-custom">Sosyal Güvencesi</label>
-                        <select asp-for="Father.HasSocialSecurity" class="form-control-custom">
-                            <option value="">-- Seçiniz --</option>
-                            <option value="true">Var (SGK, Bağkur, Emekli Sandığı)</option>
-                            <option value="false">Yok</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group-custom" style="padding-top: 10px; border-top: 1px dashed #bbf7d0;">
-                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer;">
-                            <input type="checkbox" asp-for="Father.IsAlive" id="chkFatherAlive" onchange="toggleParentDeath('Father', this.checked)" style="width: 18px; height: 18px;" />
-                            <span>Hayatta mı? (Sağ)</span>
-                        </label>
-                        <div id="fatherDeathGroup" style="margin-top: 10px; @(Model.Father.IsAlive ? "display:none;" : "")">
-                            <label class="form-label-custom">Vefat Yılı</label>
-                            <input asp-for="Father.DeathYear" type="number" class="form-control-custom" placeholder="Örn: 2015" />
-                        </div>
+                        <select asp-for="Father.HasSocialSecurity" class="form-control-custom"><option value="">Seçiniz</option><option value="true">Var</option><option value="false">Yok</option></select>
                     </div>
                 </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; margin-top: 24px;">
-                <button type="button" class="btn-custom btn-outline-custom" onclick="switchTab(2)">← Geri</button>
-                <button type="button" class="btn-custom btn-primary-custom" onclick="switchTab(4)">İleri: Aile, Kardeşler & Ekonomi →</button>
+            <div style="display: flex; justify-content: space-between; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-light);">
+                <button type="button" class="btn-custom btn-outline-custom" onclick="switchTab(2)">Önceki Bölüm</button>
+                <button type="button" class="btn-custom btn-primary-custom" onclick="switchTab(4)">Sonraki Bölüm: Aile, Burslar ve Ekonomi</button>
             </div>
         </div>
     </div>
 
-    <!-- TAB 4: Aile, Kardeşler & Ekonomi -->
+    <!-- SEKME 4: Aile, Kardeşler & Burslar -->
     <div class="wizard-content" id="tab-content-4" style="display: none;">
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h3 class="card-title-custom"><span>💰</span> 4. Aile, Kardeşler ve Sosyoekonomik Durum</h3>
-            </div>
-
-            <!-- Aile Bilgileri -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <div class="card-custom" style="border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 18px;">
                 <div class="form-group-custom">
                     <label asp-for="ParentsMaritalStatus" class="form-label-custom">Anne-Baba Birliktelik Durumu</label>
-                    <select asp-for="ParentsMaritalStatus" class="form-control-custom" asp-items="Html.GetEnumSelectList<ParentsMaritalStatus>()">
-                        <option value="">-- Seçiniz --</option>
-                    </select>
+                    <select asp-for="ParentsMaritalStatus" class="form-control-custom" asp-items="Html.GetEnumSelectList<ParentsMaritalStatus>()"><option value="">Seçiniz</option></select>
                 </div>
 
                 <div class="form-group-custom">
-                    <label asp-for="FamilyMonthlyIncome" class="form-label-custom">Ailenin Ortalama Aylık Geliri (TL)</label>
-                    <input asp-for="FamilyMonthlyIncome" type="number" step="0.01" class="form-control-custom" placeholder="Maaş, kira, yan gelirler toplamı" />
+                    <label asp-for="FamilyMonthlyIncome" class="form-label-custom">Ailenin Ortalama Aylık Toplam Geliri (TL)</label>
+                    <input asp-for="FamilyMonthlyIncome" type="number" step="0.01" class="form-control-custom" />
                 </div>
 
                 <div class="form-group-custom">
                     <label asp-for="FamilyHousingType" class="form-label-custom">Ailenin Oturduğu Ev</label>
-                    <select asp-for="FamilyHousingType" class="form-control-custom" asp-items="Html.GetEnumSelectList<FamilyHousingType>()">
-                        <option value="">-- Seçiniz --</option>
-                    </select>
+                    <select asp-for="FamilyHousingType" class="form-control-custom" asp-items="Html.GetEnumSelectList<FamilyHousingType>()"><option value="">Seçiniz</option></select>
                 </div>
 
                 <div class="form-group-custom">
-                    <label asp-for="FamilyPhone" class="form-label-custom">Aile Sabit / İletişim Telefonu</label>
-                    <input asp-for="FamilyPhone" class="form-control-custom" placeholder="0XXXXXXXXXX" />
+                    <label asp-for="FamilyCity" class="form-label-custom">Ailenin Yaşadığı İl</label>
+                    <input asp-for="FamilyCity" list="turkeyCitiesList" class="form-control-custom" placeholder="Örn: Ankara, Konya" />
+                </div>
+
+                <div class="form-group-custom">
+                    <label asp-for="FamilyPhone" class="form-label-custom">Aile İletişim Telefonu</label>
+                    <input asp-for="FamilyPhone" class="form-control-custom" />
                 </div>
 
                 <div class="form-group-custom" style="grid-column: 1 / -1;">
                     <label asp-for="FamilyAddress" class="form-label-custom">Ailenin Halen Oturmakta Olduğu Ev Adresi</label>
-                    <textarea asp-for="FamilyAddress" rows="2" class="form-control-custom" placeholder="İl, ilçe, mahalle ve açık adres"></textarea>
+                    <textarea asp-for="FamilyAddress" rows="2" class="form-control-custom"></textarea>
                 </div>
             </div>
 
-            <!-- Ailenin Sahip Olduğu Mülkler -->
-            <div style="padding: 16px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin-bottom: 24px;">
-                <label class="form-label-custom" style="margin-bottom: 12px; font-weight: 700;">Ailenizin Sahip Olduğu Mülkler (Hisseli ya da Bütün Olanları İşaretleyiniz)</label>
+            <!-- Ailede Engelli Birey -->
+            <div style="padding: 14px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 16px;">
+                <label class="form-label-custom" style="margin-bottom: 10px;">Ailede Engelli Birey Durumu (Varsa İşaretleyiniz)</label>
                 <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                        <input type="checkbox" name="FamilyAssets" value="1" @(Model.FamilyAssets.HasFlag(FamilyAssets.SummerHouse) ? "checked" : "") style="width: 16px; height: 16px;" />
-                        <span>Yazlık Ev</span>
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <input type="checkbox" name="SelectedDisabledFamilyMembers" value="1" @(Model.DisabledFamilyMembers.HasFlag(DisabledFamilyMembers.Mother) ? "checked" : "") />
+                        <span>Anne</span>
                     </label>
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                        <input type="checkbox" name="FamilyAssets" value="2" @(Model.FamilyAssets.HasFlag(FamilyAssets.Shop) ? "checked" : "") style="width: 16px; height: 16px;" />
-                        <span>Dükkân</span>
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <input type="checkbox" name="SelectedDisabledFamilyMembers" value="2" @(Model.DisabledFamilyMembers.HasFlag(DisabledFamilyMembers.Father) ? "checked" : "") />
+                        <span>Baba</span>
                     </label>
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                        <input type="checkbox" name="FamilyAssets" value="4" @(Model.FamilyAssets.HasFlag(FamilyAssets.RentalHouse) ? "checked" : "") style="width: 16px; height: 16px;" />
-                        <span>Kira Getiren Ev</span>
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <input type="checkbox" name="SelectedDisabledFamilyMembers" value="4" id="chkDisabledSibling" onchange="toggleDisabledSibling(this.checked)" @(Model.DisabledFamilyMembers.HasFlag(DisabledFamilyMembers.Sibling) ? "checked" : "") />
+                        <span>Kardeş</span>
                     </label>
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                        <input type="checkbox" name="FamilyAssets" value="8" @(Model.FamilyAssets.HasFlag(FamilyAssets.Car) ? "checked" : "") style="width: 16px; height: 16px;" />
-                        <span>Araba</span>
-                    </label>
+                </div>
+                <div id="disabledSiblingGroup" style="margin-top: 10px; @(Model.DisabledFamilyMembers.HasFlag(DisabledFamilyMembers.Sibling) ? "" : "display:none;")">
+                    <label asp-for="DisabledSiblingNote" class="form-label-custom">Engelli Kardeş Açıklaması</label>
+                    <input asp-for="DisabledSiblingNote" class="form-control-custom" />
+                </div>
+            </div>
+
+            <!-- Mülkler -->
+            <div style="padding: 14px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 16px;">
+                <label class="form-label-custom" style="margin-bottom: 10px;">Ailenin Sahip Olduğu Mülkler (Hisseli ya da Bütün)</label>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="SelectedFamilyAssets" value="1" @(Model.FamilyAssets.HasFlag(FamilyAssets.SummerHouse) ? "checked" : "") /><span>Yazlık Ev</span></label>
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="SelectedFamilyAssets" value="2" @(Model.FamilyAssets.HasFlag(FamilyAssets.Shop) ? "checked" : "") /><span>Dükkân</span></label>
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="SelectedFamilyAssets" value="4" @(Model.FamilyAssets.HasFlag(FamilyAssets.RentalHouse) ? "checked" : "") /><span>Kira Getiren Ev</span></label>
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="SelectedFamilyAssets" value="8" @(Model.FamilyAssets.HasFlag(FamilyAssets.Car) ? "checked" : "") /><span>Araba</span></label>
                 </div>
             </div>
 
             <!-- Kardeş Sayıları -->
-            <div style="padding: 16px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin-bottom: 24px;">
-                <label class="form-label-custom" style="margin-bottom: 12px; font-weight: 700;">Kardeş Sayısı Dağılımı</label>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
-                    <div>
-                        <label asp-for="SiblingsInPrimaryOrMiddleSchool" class="form-label-custom" style="font-size: 11px;">Okul Öncesi / İlk / Ortaokul</label>
-                        <input asp-for="SiblingsInPrimaryOrMiddleSchool" type="number" min="0" class="form-control-custom" />
-                    </div>
-                    <div>
-                        <label asp-for="SiblingsInHighSchool" class="form-label-custom" style="font-size: 11px;">Lise / Açık Öğretim</label>
-                        <input asp-for="SiblingsInHighSchool" type="number" min="0" class="form-control-custom" />
-                    </div>
-                    <div>
-                        <label asp-for="SiblingsInUniversityInCity" class="form-label-custom" style="font-size: 11px;">Üniversite (Şehir İçi)</label>
-                        <input asp-for="SiblingsInUniversityInCity" type="number" min="0" class="form-control-custom" />
-                    </div>
-                    <div>
-                        <label asp-for="SiblingsInUniversityOutOfCity" class="form-label-custom" style="font-size: 11px;">Üniversite (Şehir Dışı)</label>
-                        <input asp-for="SiblingsInUniversityOutOfCity" type="number" min="0" class="form-control-custom" />
-                    </div>
-                    <div>
-                        <label asp-for="TotalSiblings" class="form-label-custom" style="font-size: 11px; font-weight: 700; color: var(--primary-700);">Toplam Kardeş Sayısı</label>
-                        <input asp-for="TotalSiblings" type="number" min="0" class="form-control-custom" />
-                    </div>
+            <div style="padding: 14px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 16px;">
+                <label class="form-label-custom" style="margin-bottom: 10px;">Kardeş Sayısı Dağılımı</label>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                    <div><label asp-for="SiblingsInPrimaryOrMiddleSchool" class="form-label-custom">İlk / Ortaokul</label><input asp-for="SiblingsInPrimaryOrMiddleSchool" type="number" min="0" class="form-control-custom sibling-study-input" oninput="syncTotalSiblings()" /></div>
+                    <div><label asp-for="SiblingsInHighSchool" class="form-label-custom">Lise / Açık Öğretim</label><input asp-for="SiblingsInHighSchool" type="number" min="0" class="form-control-custom sibling-study-input" oninput="syncTotalSiblings()" /></div>
+                    <div><label asp-for="SiblingsInUniversityInCity" class="form-label-custom">Üniversite (Kent İçi)</label><input asp-for="SiblingsInUniversityInCity" type="number" min="0" class="form-control-custom sibling-study-input" oninput="syncTotalSiblings()" /></div>
+                    <div><label asp-for="SiblingsInUniversityOutOfCity" class="form-label-custom">Üniversite (Kent Dışı)</label><input asp-for="SiblingsInUniversityOutOfCity" type="number" min="0" class="form-control-custom sibling-study-input" oninput="syncTotalSiblings()" /></div>
+                    <div><label asp-for="TotalSiblings" class="form-label-custom">Toplam Kardeş Sayısı</label><input asp-for="TotalSiblings" id="totalSiblingsInput" type="number" min="0" class="form-control-custom" /></div>
                 </div>
             </div>
 
-            <!-- Öğrencinin Kendi Ekonomisi -->
-            <div style="padding: 16px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin-bottom: 24px;">
-                <label class="form-label-custom" style="margin-bottom: 12px; font-weight: 700;">Öğrencinin Kendi Ekonomik Durumu</label>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
-                    <!-- Burs -->
+            <!-- Burs, Öğrenim Kredisi ve Çalışma Durumu -->
+            <div style="padding: 14px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 18px;">
+                <label class="form-label-custom" style="margin-bottom: 6px;">Öğrencinin Aldığı Burslar, Öğrenim Kredisi ve Çalışma Durumu</label>
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px;">
+                    KYK bursu ile KYK öğrenim kredisi aynı anda seçilemez. Diğer kurum burslarında yalnızca toplam aylık tutar girilir.
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
                     <div>
-                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin-bottom: 6px;">
-                            <input type="checkbox" asp-for="HasScholarship" id="chkBurs" onchange="toggleBurs(this.checked)" style="width: 16px; height: 16px;" />
-                            <span>Burs Alıyor musunuz?</span>
+                        <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; margin-bottom: 6px;">
+                            <input type="checkbox" asp-for="ReceivesKykScholarship" id="chkKykBurs" onchange="onKykToggle('burs')" />
+                            <span>KYK Karşılıksız Bursu Alıyorum</span>
                         </label>
-                        <div id="bursAmountGroup" style="@(Model.HasScholarship ? "" : "display:none;")">
-                            <input asp-for="ScholarshipAmount" type="number" step="0.01" class="form-control-custom" placeholder="Aylık burs miktarı (TL)" />
+                        <div id="kykBursAmountGroup" style="@(Model.ReceivesKykScholarship ? "" : "display:none;")">
+                            <input asp-for="KykScholarshipAmount" id="kykBursAmount" type="number" step="0.01" min="0" class="form-control-custom" placeholder="Aylık KYK Bursu (TL)" />
                         </div>
                     </div>
 
-                    <!-- Kredi -->
                     <div>
-                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin-bottom: 6px;">
-                            <input type="checkbox" asp-for="HasStudentLoan" id="chkKredi" onchange="toggleKredi(this.checked)" style="width: 16px; height: 16px;" />
-                            <span>Öğrenim Kredisi Alıyor musunuz?</span>
+                        <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; margin-bottom: 6px;">
+                            <input type="checkbox" asp-for="HasStudentLoan" id="chkKredi" onchange="onKykToggle('kredi')" />
+                            <span>KYK Öğrenim Kredisi Alıyorum</span>
                         </label>
                         <div id="krediAmountGroup" style="@(Model.HasStudentLoan ? "" : "display:none;")">
-                            <input asp-for="StudentLoanAmount" type="number" step="0.01" class="form-control-custom" placeholder="Aylık kredi miktarı (TL)" />
+                            <input asp-for="StudentLoanAmount" id="krediAmount" type="number" step="0.01" min="0" class="form-control-custom" placeholder="Aylık Kredi Tutarı (TL)" />
                         </div>
                     </div>
 
-                    <!-- Çalışma -->
                     <div>
-                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin-bottom: 6px;">
-                            <input type="checkbox" asp-for="IsWorking" id="chkWork" onchange="toggleWork(this.checked)" style="width: 16px; height: 16px;" />
-                            <span>Bir İşte Çalışıyor musunuz?</span>
+                        <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; margin-bottom: 6px;">
+                            <input type="checkbox" asp-for="ReceivesOtherScholarship" id="chkOtherBurs" onchange="toggleOtherBurs(this.checked)" />
+                            <span>Diğer Kurumlardan Burs Alıyorum</span>
                         </label>
-                        <div id="workAmountGroup" style="@(Model.IsWorking ? "" : "display:none;")">
-                            <input asp-for="WorkIncome" type="number" step="0.01" class="form-control-custom" placeholder="Aylık çalışma geliri (TL)" />
+                        <div id="otherBursAmountGroup" style="@(Model.ReceivesOtherScholarship ? "" : "display:none;")">
+                            <input asp-for="OtherScholarshipAmount" id="otherBursAmount" type="number" step="0.01" min="0" class="form-control-custom" placeholder="Aylık Toplam Tutar (TL)" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label asp-for="WorkType" class="form-label-custom">Çalışma Durumu</label>
+                        <select asp-for="WorkType" id="selWorkType" class="form-control-custom" asp-items="Html.GetEnumSelectList<StudentWorkType>()" onchange="toggleWorkType(this.value)"></select>
+                        <div id="workAmountGroup" style="margin-top: 6px; @(Model.WorkType != StudentWorkType.None ? "" : "display:none;")">
+                            <input asp-for="WorkIncome" type="number" step="0.01" min="0" class="form-control-custom" placeholder="Aylık Çalışma Geliri (TL)" />
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Doğruluk Beyanı -->
-            <div style="padding: 18px; background: #eef2ff; border-radius: var(--radius-md); border: 2px solid var(--primary-300); margin-bottom: 24px;">
-                <label style="display: flex; align-items: flex-start; gap: 12px; font-weight: 700; color: var(--primary-900); cursor: pointer; font-size: 14px;">
-                    <input type="checkbox" asp-for="DeclareAccuracy" style="margin-top: 3px; width: 20px; height: 20px;" />
-                    <span>
-                        "Yukarıda yer alan bilgilerin tarafımdan doğru ve eksiksiz olarak doldurulduğunu beyan ederim." (TF-ÖİŞL-13)
-                    </span>
+            <div style="padding: 14px; background: var(--su-blue-light); border: 1px solid #c5ddf5; border-radius: var(--radius-sm); margin-bottom: 18px;">
+                <label style="display: flex; align-items: flex-start; gap: 10px; font-weight: 600; color: var(--su-navy); cursor: pointer;">
+                    <input type="checkbox" asp-for="DeclareAccuracy" style="margin-top: 3px; width: 16px; height: 16px;" />
+                    <span>Yukarıda yer alan bilgilerin tarafımdan doğru ve eksiksiz olarak doldurulduğunu beyan ederim.</span>
                 </label>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; margin-left: 32px;">
-                    * Formu tamamlamak için bu kutuyu onaylamanız gerekmektedir. Dilerseniz önce taslak kaydedebilirsiniz.
-                </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                <button type="button" class="btn-custom btn-outline-custom" onclick="switchTab(3)">← Geri</button>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border-light);">
+                <button type="button" class="btn-custom btn-outline-custom" onclick="switchTab(3)">Önceki Bölüm</button>
 
-                <div style="display: flex; gap: 12px;">
-                    <button type="submit" name="submitAction" value="draft" class="btn-custom btn-outline-custom">
-                        💾 Taslak Olarak Kaydet
-                    </button>
-                    <button type="submit" name="submitAction" value="complete" class="btn-custom btn-primary-custom" style="padding: 10px 24px;">
-                        🚀 Beyan Edip Formu Tamamla
-                    </button>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" name="submitAction" value="draft" class="btn-custom btn-outline-custom">Taslak Olarak Kaydet</button>
+                    <button type="submit" name="submitAction" value="complete" class="btn-custom btn-primary-custom">Beyan Et ve Formu Onayla</button>
                 </div>
             </div>
         </div>
     </div>
 </form>
 
+<datalist id="turkeyCitiesList">
+    @foreach (var c in cities)
+    {
+        <option value="@c"></option>
+    }
+</datalist>
+
+<!-- Modal: Webcam ile Fotoğraf Çek -->
+<div class="su-modal-backdrop" id="modalWebcam" onclick="if(event.target===this)closeWebcamModal()">
+    <div class="su-modal" style="max-width: 480px;">
+        <div class="su-modal-header">
+            <strong style="color: var(--su-navy);">Webcam ile Vesikalık Fotoğraf Çek</strong>
+            <button type="button" class="su-modal-close" onclick="closeWebcamModal()">&times;</button>
+        </div>
+
+        <div style="text-align: center;">
+            <video id="webcamVideo" autoplay playsinline style="width: 100%; max-height: 320px; background: #0f172a; border-radius: var(--radius-sm); display: block;"></video>
+            <canvas id="webcamCanvas" width="360" height="440" style="display: none; margin: 0 auto; border-radius: var(--radius-sm); border: 1px solid var(--border-color);"></canvas>
+            <div id="webcamStatus" style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">Kamera başlatılıyor...</div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+            <button type="button" class="btn-custom btn-outline-custom" onclick="closeWebcamModal()">İptal</button>
+            <button type="button" id="btnRetakeWebcam" class="btn-custom btn-outline-custom" style="display:none;" onclick="retakeWebcam()">Yeniden Çek</button>
+            <button type="button" id="btnCaptureWebcam" class="btn-custom btn-primary-custom" onclick="captureWebcamPhoto()">Fotoğraf Çek</button>
+            <button type="button" id="btnUseWebcam" class="btn-custom btn-primary-custom" style="display:none; background-color: #15803d;" onclick="applyWebcamPhoto()">Bu Fotoğrafı Kullan</button>
+        </div>
+    </div>
+</div>
+
 <script>
+    let webcamStream = null;
+
     function switchTab(tabIndex) {
         for (let i = 1; i <= 4; i++) {
             const btn = document.getElementById('tab-btn-' + i);
             const content = document.getElementById('tab-content-' + i);
             if (btn && content) {
-                if (i === tabIndex) {
-                    btn.classList.add('active');
-                    content.style.display = 'block';
-                } else {
-                    btn.classList.remove('active');
-                    content.style.display = 'none';
-                }
+                btn.classList.toggle('active', i === tabIndex);
+                content.style.display = i === tabIndex ? 'block' : 'none';
             }
         }
-        window.scrollTo({ top: 120, behavior: 'smooth' });
+        window.scrollTo({ top: 100, behavior: 'smooth' });
     }
 
     function previewImage(input) {
         if (input.files && input.files[0]) {
             const reader = new FileReader();
             reader.onload = function (e) {
-                const prev = document.getElementById('photoPreview');
-                const ph = document.getElementById('photoPlaceholder');
-                if (prev) {
-                    prev.src = e.target.result;
-                    prev.style.display = 'block';
-                }
-                if (ph) ph.style.display = 'none';
+                setPhotoPreview(e.target.result);
+                document.getElementById('webcamPhotoInput').value = '';
             };
             reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function setPhotoPreview(src) {
+        const prev = document.getElementById('photoPreview');
+        const ph = document.getElementById('photoPlaceholder');
+        if (prev) { prev.src = src; prev.style.display = 'block'; }
+        if (ph) ph.style.display = 'none';
+    }
+
+    async function openWebcamModal() {
+        const modal = document.getElementById('modalWebcam');
+        const video = document.getElementById('webcamVideo');
+        const canvas = document.getElementById('webcamCanvas');
+        const status = document.getElementById('webcamStatus');
+
+        video.style.display = 'block';
+        canvas.style.display = 'none';
+        document.getElementById('btnCaptureWebcam').style.display = 'inline-flex';
+        document.getElementById('btnRetakeWebcam').style.display = 'none';
+        document.getElementById('btnUseWebcam').style.display = 'none';
+        modal.classList.add('open');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            status.textContent = 'Tarayıcınız kamera erişimini desteklemiyor.';
+            return;
+        }
+        try {
+            webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            video.srcObject = webcamStream;
+            status.textContent = 'Kameraya bakınız ve "Fotoğraf Çek" butonuna basınız.';
+        } catch (err) {
+            status.textContent = 'Kameraya erişilemedi: ' + err.message;
+        }
+    }
+
+    function captureWebcamPhoto() {
+        const video = document.getElementById('webcamVideo');
+        const canvas = document.getElementById('webcamCanvas');
+        if (!video.videoWidth) return;
+
+        const ctx = canvas.getContext('2d');
+        const targetRatio = canvas.width / canvas.height;
+        const srcRatio = video.videoWidth / video.videoHeight;
+        let sx = 0, sy = 0, sw = video.videoWidth, sh = video.videoHeight;
+        if (srcRatio > targetRatio) {
+            sw = video.videoHeight * targetRatio;
+            sx = (video.videoWidth - sw) / 2;
+        } else {
+            sh = video.videoWidth / targetRatio;
+            sy = (video.videoHeight - sh) / 2;
+        }
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+        video.style.display = 'none';
+        canvas.style.display = 'block';
+        document.getElementById('btnCaptureWebcam').style.display = 'none';
+        document.getElementById('btnRetakeWebcam').style.display = 'inline-flex';
+        document.getElementById('btnUseWebcam').style.display = 'inline-flex';
+        document.getElementById('webcamStatus').textContent = 'Önizlemeyi onaylıyorsanız "Bu Fotoğrafı Kullan" butonuna basınız.';
+    }
+
+    function retakeWebcam() {
+        document.getElementById('webcamVideo').style.display = 'block';
+        document.getElementById('webcamCanvas').style.display = 'none';
+        document.getElementById('btnCaptureWebcam').style.display = 'inline-flex';
+        document.getElementById('btnRetakeWebcam').style.display = 'none';
+        document.getElementById('btnUseWebcam').style.display = 'none';
+    }
+
+    function applyWebcamPhoto() {
+        const dataUrl = document.getElementById('webcamCanvas').toDataURL('image/jpeg', 0.9);
+        document.getElementById('webcamPhotoInput').value = dataUrl;
+        const fileInput = document.querySelector('input[name="PhotoFile"]');
+        if (fileInput) fileInput.value = '';
+        setPhotoPreview(dataUrl);
+        closeWebcamModal();
+    }
+
+    function closeWebcamModal() {
+        document.getElementById('modalWebcam').classList.remove('open');
+        if (webcamStream) {
+            webcamStream.getTracks().forEach(t => t.stop());
+            webcamStream = null;
+        }
+    }
+
+    function updateParentFields(prefix) {
+        const isAlive = document.getElementById(prefix === 'mother' ? 'chkMotherAlive' : 'chkFatherAlive').checked;
+        const deathGroup = document.getElementById(prefix + 'DeathGroup');
+        const empSelect = document.getElementById(prefix + 'Employment');
+        const occInput = document.getElementById(prefix + 'Occupation');
+        const workInput = document.getElementById(prefix + 'Workplace');
+        const phoneInput = document.getElementById(prefix + 'Phone');
+        const incomeInput = document.getElementById(prefix + 'Income');
+
+        if (deathGroup) deathGroup.style.display = isAlive ? 'none' : 'block';
+        if (phoneInput) phoneInput.disabled = !isAlive;
+        if (empSelect) empSelect.disabled = !isAlive;
+        if (incomeInput) incomeInput.disabled = !isAlive;
+
+        const isWorking = isAlive && empSelect && (empSelect.value === '1' || empSelect.value === 'Working');
+        if (occInput) {
+            occInput.disabled = !isWorking;
+            if (!isWorking) occInput.value = '';
+        }
+        if (workInput) {
+            workInput.disabled = !isWorking;
+            if (!isWorking) workInput.value = '';
+        }
+    }
+
+    function onKykToggle(changed) {
+        const chkBurs = document.getElementById('chkKykBurs');
+        const chkKredi = document.getElementById('chkKredi');
+        const bursGrp = document.getElementById('kykBursAmountGroup');
+        const krediGrp = document.getElementById('krediAmountGroup');
+        const bursInput = document.getElementById('kykBursAmount');
+        const krediInput = document.getElementById('krediAmount');
+
+        if (changed === 'burs' && chkBurs.checked) {
+            chkKredi.checked = false;
+            if (krediInput) krediInput.value = '';
+        } else if (changed === 'kredi' && chkKredi.checked) {
+            chkBurs.checked = false;
+            if (bursInput) bursInput.value = '';
+        }
+
+        if (bursGrp) bursGrp.style.display = chkBurs.checked ? 'block' : 'none';
+        if (krediGrp) krediGrp.style.display = chkKredi.checked ? 'block' : 'none';
+    }
+
+    function toggleOtherBurs(checked) {
+        const g = document.getElementById('otherBursAmountGroup');
+        const inp = document.getElementById('otherBursAmount');
+        if (g) g.style.display = checked ? 'block' : 'none';
+        if (!checked && inp) inp.value = '';
+    }
+
+    function syncTotalSiblings() {
+        let sum = 0;
+        document.querySelectorAll('.sibling-study-input').forEach(el => {
+            sum += Math.max(0, parseInt(el.value || '0', 10));
+        });
+        const totalEl = document.getElementById('totalSiblingsInput');
+        if (totalEl && parseInt(totalEl.value || '0', 10) < sum) {
+            totalEl.value = sum;
         }
     }
 
@@ -540,34 +692,28 @@
         const group = document.getElementById('housingOtherGroup');
         if (group) group.style.display = (val === '4' || val === 'Other') ? 'block' : 'none';
     }
-
     function toggleDisability(checked) {
         const d = document.getElementById('disabilityDetails');
         if (d) d.style.display = checked ? 'grid' : 'none';
     }
-
+    function toggleNonReported(checked) {
+        const d = document.getElementById('nonReportedDetails');
+        if (d) d.style.display = checked ? 'block' : 'none';
+    }
     function toggleChronic(checked) {
         const c = document.getElementById('chronicDetails');
         if (c) c.style.display = checked ? 'block' : 'none';
     }
-
-    function toggleParentDeath(parent, alive) {
-        const group = document.getElementById(parent.toLowerCase() + 'DeathGroup');
-        if (group) group.style.display = alive ? 'none' : 'block';
-    }
-
-    function toggleBurs(checked) {
-        const g = document.getElementById('bursAmountGroup');
-        if (g) g.style.display = checked ? 'block' : 'none';
-    }
-
-    function toggleKredi(checked) {
-        const g = document.getElementById('krediAmountGroup');
-        if (g) g.style.display = checked ? 'block' : 'none';
-    }
-
-    function toggleWork(checked) {
+    function toggleWorkType(val) {
         const g = document.getElementById('workAmountGroup');
+        if (g) g.style.display = (val !== '0' && val !== 'None') ? 'block' : 'none';
+    }
+    function toggleDisabledSibling(checked) {
+        const g = document.getElementById('disabledSiblingGroup');
         if (g) g.style.display = checked ? 'block' : 'none';
     }
+
+    // Sayfa yüklenince mevcut anne/baba durumuna göre meslek/işyeri alanlarını kilitle
+    updateParentFields('mother');
+    updateParentFields('father');
 </script>

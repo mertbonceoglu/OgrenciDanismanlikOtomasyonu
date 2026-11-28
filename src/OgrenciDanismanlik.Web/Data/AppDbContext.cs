@@ -4,15 +4,6 @@ using OgrenciDanismanlik.Web.Entities.Common;
 
 namespace OgrenciDanismanlik.Web.Data;
 
-/// <summary>
-/// Veritabanı bağlamı (Entity Framework Core - Code First).
-/// Tablo ayarları (uzunluk, index, ilişki) Data/Configurations klasöründeki
-/// sınıflarda, her tablo için ayrı dosyada tutulur.
-///
-/// Yeni alan eklemek için: Entity sınıfına property ekleyin, ardından
-///   dotnet ef migrations add AlanAdi --project src/OgrenciDanismanlik.Web
-/// komutunu çalıştırın. Uygulama açılışta migration'ları otomatik uygular.
-/// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Unit> Units => Set<Unit>();
@@ -21,21 +12,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Student> Students => Set<Student>();
     public DbSet<AdvisorAssignment> AdvisorAssignments => Set<AdvisorAssignment>();
     public DbSet<AdvisorNote> AdvisorNotes => Set<AdvisorNote>();
+    public DbSet<AdvisorAnnouncement> AdvisorAnnouncements => Set<AdvisorAnnouncement>();
     public DbSet<StudentPersonalInfo> StudentPersonalInfos => Set<StudentPersonalInfo>();
     public DbSet<StudentHealthInfo> StudentHealthInfos => Set<StudentHealthInfo>();
     public DbSet<StudentParent> StudentParents => Set<StudentParent>();
     public DbSet<StudentFamilyInfo> StudentFamilyInfos => Set<StudentFamilyInfo>();
+    public DbSet<StudentScholarship> StudentScholarships => Set<StudentScholarship>();
     public DbSet<ObisSyncLog> ObisSyncLogs => Set<ObisSyncLog>();
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Bu projedeki tüm IEntityTypeConfiguration sınıflarını otomatik uygular.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // Para / not ortalaması gibi tüm decimal alanlar için varsayılan hassasiyet.
         configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
     }
 
@@ -51,7 +43,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         return base.SaveChanges();
     }
 
-    /// <summary>Eklenen kayıtlara CreatedAt, güncellenen kayıtlara UpdatedAt yazar.</summary>
     private void SetTimestamps()
     {
         var now = DateTime.Now;

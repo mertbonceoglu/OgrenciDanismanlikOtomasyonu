@@ -5,18 +5,19 @@ namespace OgrenciDanismanlik.Web.Areas.Student.Models;
 
 public class StudentFormViewModel
 {
-    // Read-only info from OBIS
     public string StudentNumber { get; set; } = "";
-    public string NationalId { get; set; } = "";
     public string FullName { get; set; } = "";
     public string DepartmentName { get; set; } = "";
+    public int ClassYear { get; set; }
     public EducationType EducationType { get; set; }
     public decimal? Gpa { get; set; }
+    public bool CanGraduate { get; set; }
     public DateTime? FormCompletedAt { get; set; }
 
-    // Section 1: Personal & Contact
+    // 1. Kişisel & İletişim + Webcam
     public string? ExistingPhotoPath { get; set; }
     public IFormFile? PhotoFile { get; set; }
+    public string? WebcamPhotoBase64 { get; set; }
 
     [Display(Name = "Kan Grubu")]
     public BloodType? BloodType { get; set; }
@@ -35,9 +36,6 @@ public class StudentFormViewModel
     [Display(Name = "Doğum Tarihi")]
     public DateOnly? BirthDate { get; set; }
 
-    [Display(Name = "Uyruğu")]
-    public string? Nationality { get; set; }
-
     [Display(Name = "Barınma Türü")]
     public HousingType? HousingType { get; set; }
 
@@ -50,93 +48,62 @@ public class StudentFormViewModel
     [Display(Name = "Önceki Mezun Olduğu Okul")]
     public string? PreviousSchool { get; set; }
 
-    // Section 2: Health & Special Status
-    [Display(Name = "Engel Durumu")]
+    // 2. Sağlık & Özel Durum
     public bool HasDisability { get; set; }
 
     [Range(0, 100, ErrorMessage = "Engel yüzdesi 0 ile 100 arasında olmalıdır.")]
-    [Display(Name = "Engel Yüzdesi (%)")]
     public int? DisabilityPercentage { get; set; }
-
-    [Display(Name = "Engel Açıklaması")]
     public string? DisabilityDescription { get; set; }
 
-    [Display(Name = "Kronik Hastalık")]
-    public bool HasChronicIllness { get; set; }
+    public bool HasNonReportedIssue { get; set; }
+    public string? NonReportedIssueDescription { get; set; }
 
-    [Display(Name = "Kronik Hastalık Açıklaması")]
+    public bool HasChronicIllness { get; set; }
     public string? ChronicIllnessDescription { get; set; }
 
-    [Display(Name = "Şehit veya Gazi Çocuğu musunuz?")]
     public bool IsMartyrOrVeteranChild { get; set; }
-
-    [Display(Name = "Yetiştirme Yurdunda Kaldınız mı?")]
     public bool StayedInOrphanage { get; set; }
+    public bool IsDisasterVictim { get; set; }
+    public bool IsNationalAthlete { get; set; }
 
-    // Section 3: Mother & Father
+    // 3. Anne & Baba
     public ParentFormSection Mother { get; set; } = new();
     public ParentFormSection Father { get; set; } = new();
 
-    // Section 4: Family, Siblings & Economy
-    [Display(Name = "Anne-Baba Birliktelik Durumu")]
+    // 4. Aile, Kardeşler & Ekonomi
     public ParentsMaritalStatus? ParentsMaritalStatus { get; set; }
-
-    [Display(Name = "Ailenin Halen Oturmakta Olduğu Adres")]
+    public string? FamilyCity { get; set; }
     public string? FamilyAddress { get; set; }
-
-    [Display(Name = "Aile Telefon Numarası")]
     public string? FamilyPhone { get; set; }
 
-    [Display(Name = "Ailede Engelli Birey")]
     public DisabledFamilyMembers DisabledFamilyMembers { get; set; } = DisabledFamilyMembers.None;
-
-    [Display(Name = "Engelli Kardeş Varsa Açıklama")]
+    public int[] SelectedDisabledFamilyMembers { get; set; } = [];
     public string? DisabledSiblingNote { get; set; }
 
-    [Display(Name = "Ailenin Ortalama Aylık Geliri (TL)")]
     public decimal? FamilyMonthlyIncome { get; set; }
-
-    [Display(Name = "Ailenin Oturduğu Ev")]
     public FamilyHousingType? FamilyHousingType { get; set; }
-
-    [Display(Name = "Ailenin Sahip Olduğu Mülkler")]
     public FamilyAssets FamilyAssets { get; set; } = FamilyAssets.None;
+    public int[] SelectedFamilyAssets { get; set; } = [];
 
-    [Display(Name = "Okul Öncesi, İlköğretim ve Ortaokulda Okuyan Kardeş Sayısı")]
     public int SiblingsInPrimaryOrMiddleSchool { get; set; }
-
-    [Display(Name = "Lise ve Açık Öğretimde Okuyan Kardeş Sayısı")]
     public int SiblingsInHighSchool { get; set; }
-
-    [Display(Name = "Üniversite (Kent İçi) Okuyan Kardeş Sayısı")]
     public int SiblingsInUniversityInCity { get; set; }
-
-    [Display(Name = "Üniversite (Kent Dışı) Okuyan Kardeş Sayısı")]
     public int SiblingsInUniversityOutOfCity { get; set; }
-
-    [Display(Name = "Toplam Kardeş Sayısı")]
     public int TotalSiblings { get; set; }
 
-    // Student's own economics
-    [Display(Name = "Burs Alıyor musunuz?")]
-    public bool HasScholarship { get; set; }
+    // KYK Burs ve Kredi (aynı anda seçilemez) + Diğer Kurum Bursu (yalnızca tutar)
+    public bool ReceivesKykScholarship { get; set; }
+    public decimal? KykScholarshipAmount { get; set; }
 
-    [Display(Name = "Burs Miktarı (TL)")]
-    public decimal? ScholarshipAmount { get; set; }
-
-    [Display(Name = "Öğrenim Kredisi Alıyor musunuz?")]
     public bool HasStudentLoan { get; set; }
-
-    [Display(Name = "Öğrenim Kredisi Miktarı (TL)")]
     public decimal? StudentLoanAmount { get; set; }
 
-    [Display(Name = "Çalışıyor musunuz?")]
-    public bool IsWorking { get; set; }
+    public bool ReceivesOtherScholarship { get; set; }
+    public decimal? OtherScholarshipAmount { get; set; }
 
-    [Display(Name = "Çalışma Geliri (TL)")]
+    public StudentWorkType WorkType { get; set; } = StudentWorkType.None;
     public decimal? WorkIncome { get; set; }
 
-    // Submission declaration
     public bool DeclareAccuracy { get; set; }
 }
 
@@ -144,6 +111,7 @@ public class ParentFormSection
 {
     public string? FullName { get; set; }
     public string? Phone { get; set; }
+    public ParentEmploymentStatus? EmploymentStatus { get; set; }
     public string? Occupation { get; set; }
     public bool? HasSocialSecurity { get; set; }
     public string? Workplace { get; set; }

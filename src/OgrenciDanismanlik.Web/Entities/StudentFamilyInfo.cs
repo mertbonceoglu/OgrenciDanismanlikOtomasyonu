@@ -10,11 +10,11 @@ public class StudentFamilyInfo : BaseEntity
 
     // ---- Aile ----
     public ParentsMaritalStatus? ParentsMaritalStatus { get; set; }
+    public string? FamilyCity { get; set; }
     public string? FamilyAddress { get; set; }
     public string? FamilyPhone { get; set; }
 
     public DisabledFamilyMembers DisabledFamilyMembers { get; set; } = DisabledFamilyMembers.None;
-    /// <summary>Engelli kardeş varsa açıklama (formdaki "KARDEŞ: ......" kısmı).</summary>
     public string? DisabledSiblingNote { get; set; }
 
     public decimal? FamilyMonthlyIncome { get; set; }
@@ -30,12 +30,20 @@ public class StudentFamilyInfo : BaseEntity
     public int TotalSiblings { get; set; }
 
     // ---- Öğrencinin kendi ekonomik durumu ----
+    public bool ReceivesKykScholarship { get; set; }
+    public decimal? KykScholarshipAmount { get; set; }
+
+    public bool ReceivesOtherScholarship { get; set; }
+    public decimal? OtherScholarshipAmount { get; set; }
+
+    /// <summary>KYK veya diğer kurumlardan toplam karşılıksız burs durumu.</summary>
     public bool HasScholarship { get; set; }
     public decimal? ScholarshipAmount { get; set; }
 
     public bool HasStudentLoan { get; set; }
     public decimal? StudentLoanAmount { get; set; }
 
+    public StudentWorkType WorkType { get; set; } = StudentWorkType.None;
     public bool IsWorking { get; set; }
     public decimal? WorkIncome { get; set; }
 }

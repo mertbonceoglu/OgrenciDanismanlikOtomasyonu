@@ -1,360 +1,274 @@
 @model OgrenciDanismanlik.Web.Entities.Student
 @using OgrenciDanismanlik.Web.Entities
 @using OgrenciDanismanlik.Web.Infrastructure
+@using OgrenciDanismanlik.Web.Services
 @{
-    ViewData["Title"] = $"{Model.FullName} - Öğrenci Detayı";
+    ViewData["Title"] = $"{Model.FullName} ({Model.StudentNumber})";
     Layout = "_Layout";
     int currentAdvisorId = ViewBag.CurrentAdvisorId ?? 0;
-    var mother = Model.Parents.FirstOrDefault(p => p.ParentType == ParentType.Mother);
-    var father = Model.Parents.FirstOrDefault(p => p.ParentType == ParentType.Father);
+    int initialTab = ViewBag.InitialTab ?? 1;
+    var evaluation = ViewBag.Evaluation as ScholarshipEvaluationResult ?? new ScholarshipEvaluationResult();
 }
 
-<!-- Action Bar (Hidden on print) -->
-<div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-    <a asp-area="Advisor" asp-controller="Home" asp-action="Index" class="btn-custom btn-outline-custom">
-        ← Öğrenci Listesine Dön
+<div class="no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+    <a asp-area="Advisor" asp-controller="Students" asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">
+        &larr; Öğrenci Listesine Dön
     </a>
 
-    <div style="display: flex; gap: 12px;">
-        <button type="button" onclick="window.print()" class="btn-custom btn-outline-custom">
-            🖨️ Formu Yazdır / PDF
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a asp-area="Advisor" asp-controller="Students" asp-action="ExportNotesExcel" asp-route-id="@Model.Id" class="btn-custom btn-outline-custom btn-sm-custom" style="color: #15803d; border-color: #86efac;">
+            Görüşmeleri Excel'e Aktar
+        </a>
+        <a asp-area="Advisor" asp-controller="Students" asp-action="DownloadFormPdf" asp-route-id="@Model.Id" class="btn-custom btn-primary-custom btn-sm-custom">
+            Resmi Bilgi Formu PDF İndir (TF-ÖİŞL-13)
+        </a>
+        <button type="button" onclick="printStudentForm()" class="btn-custom btn-outline-custom btn-sm-custom">
+            Yazdır
         </button>
     </div>
 </div>
 
-<!-- Official Print Header (Visible ONLY on print) -->
-<div class="only-print" style="text-align: center; margin-bottom: 24px; border-bottom: 2px solid #0f172a; padding-bottom: 12px;">
-    <h2 style="font-size: 18px; font-weight: 800; margin: 0; text-transform: uppercase;">T.C. TEKNOLOJİ FAKÜLTESİ DEKANLIĞI</h2>
-    <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 0; color: #334155;">ÖĞRENCİ BİLGİ FORMU (TF-ÖİŞL-13)</h3>
-    <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Akademik Danışmanlık Arşiv Nüshası</div>
+<partial name="_StudentHeaderCard" model="Model" />
+
+<div class="wizard-nav no-print">
+    <button type="button" class="wizard-tab-btn @(initialTab == 1 ? "active" : "")" onclick="switchDetailTab(1)" id="dtab-btn-1">
+        Öğrenci Bilgi Formu
+    </button>
+    <button type="button" class="wizard-tab-btn @(initialTab == 2 ? "active" : "")" onclick="switchDetailTab(2)" id="dtab-btn-2">
+        Burs Değerlendirmesi @(evaluation.HasData ? $"({evaluation.TotalScore}/100)" : "")
+    </button>
+    <button type="button" class="wizard-tab-btn @(initialTab == 3 ? "active" : "")" onclick="switchDetailTab(3)" id="dtab-btn-3">
+        Görüşme Kayıtları (@Model.Notes.Count)
+    </button>
+    <button type="button" class="wizard-tab-btn @(initialTab == 4 ? "active" : "")" onclick="switchDetailTab(4)" id="dtab-btn-4">
+        Danışmanlık Geçmişi (@Model.AdvisorAssignments.Count)
+    </button>
 </div>
 
-<!-- Student Header Card -->
-<div class="card-custom" style="margin-bottom: 24px;">
-    <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap;">
-        @if (!string.IsNullOrEmpty(Model.PersonalInfo?.PhotoPath))
+<!-- SEKME 1: Öğrenci Bilgi Formu -->
+<div id="dtab-content-1" style="@(initialTab == 1 ? "" : "display: none;")">
+    <partial name="_StudentFormContent" model="Model" />
+</div>
+
+<!-- SEKME 2: Burs Değerlendirmesi -->
+<div id="dtab-content-2" class="no-print" style="@(initialTab == 2 ? "" : "display: none;")">
+    <partial name="_StudentScholarshipCard" model="evaluation" />
+</div>
+
+<!-- SEKME 3: Görüşme Kayıtları -->
+<div id="dtab-content-3" class="no-print" style="@(initialTab == 3 ? "" : "display: none;")">
+    <div class="card-custom" style="border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);">
+        <form asp-area="Advisor" asp-controller="Students" asp-action="AddNote" method="post" style="padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border-light);">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="studentId" value="@Model.Id" />
+
+            <div style="display: grid; grid-template-columns: 180px 1fr 190px; gap: 12px; align-items: start; margin-bottom: 10px;">
+                <div class="form-group-custom" style="margin-bottom: 0;">
+                    <label class="form-label-custom">Görüşme Kategorisi</label>
+                    <select name="category" class="form-control-custom" asp-items="Html.GetEnumSelectList<AdvisorNoteCategory>()"></select>
+                </div>
+
+                <div class="form-group-custom" style="margin-bottom: 0;">
+                    <label class="form-label-custom">Görüşme Konusu *</label>
+                    <input type="text" name="subject" class="form-control-custom" placeholder="Örn: Yemek Bursu, Ders Kaydı vb." required />
+                </div>
+
+                <div class="form-group-custom" style="margin-bottom: 0;">
+                    <label class="form-label-custom">Görüşme Tarihi</label>
+                    <input type="datetime-local" name="meetingDate" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" class="form-control-custom" />
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; align-items: end;">
+                <div class="form-group-custom" style="margin-bottom: 0; flex: 1;">
+                    <label class="form-label-custom">Görüşme Özeti / Kısa Bilgi *</label>
+                    <textarea name="content" rows="2" class="form-control-custom" placeholder="Görüşme notunuzu buraya yazınız..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn-custom btn-primary-custom btn-sm-custom" style="height: 38px;">Görüşmeyi Kaydet</button>
+            </div>
+        </form>
+
+        @if (!Model.Notes.Any())
         {
-            <img src="@Model.PersonalInfo.PhotoPath" alt="@Model.FullName" 
-                 style="width: 96px; height: 110px; border-radius: var(--radius-md); object-fit: cover; border: 2px solid var(--border-subtle); box-shadow: var(--shadow-sm);" />
+            <div style="text-align: center; color: var(--text-muted); padding: 24px; font-size: 13px;">
+                Bu öğrenci için kayıtlı görüşme bulunmamaktadır.
+            </div>
         }
         else
         {
-            <div style="width: 96px; height: 110px; border-radius: var(--radius-md); background: var(--bg-subtle); display: flex; align-items: center; justify-content: center; font-size: 32px; color: var(--text-light); border: 2px dashed var(--border-subtle);">
-                📷
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;">
+                <span style="font-size: 12.5px; font-weight: 700; color: var(--su-navy);">Önceki Görüşmeler (Danışman değişse bile öğrenciye bağlı korunur)</span>
+                <select id="noteCategoryFilter" class="form-control-custom" style="width: 210px;" onchange="filterNotesByCategory(this.value)">
+                    <option value="">Tüm Kategoriler</option>
+                    @foreach (var item in Html.GetEnumSelectList<AdvisorNoteCategory>())
+                    {
+                        <option value="@item.Value">@item.Text</option>
+                    }
+                </select>
+            </div>
+
+            <div class="table-responsive-custom">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Görüşme Tarihi</th>
+                            <th>Kategori</th>
+                            <th>Görüşme Konusu</th>
+                            <th>Kısa Bilgi / Not</th>
+                            <th>Yazan Danışman</th>
+                            <th style="text-align: right;">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notesTableBody">
+                        @foreach (var note in Model.Notes.OrderByDescending(n => n.MeetingDate))
+                        {
+                            var catVal = ((int)note.Category).ToString();
+                            var authorDisplay = string.IsNullOrWhiteSpace(note.AuthorName) ? note.Author.DisplayName : note.AuthorName;
+                            <tr data-note-category="@catVal">
+                                <td style="white-space: nowrap;">@note.MeetingDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td><span class="badge-custom badge-info">@note.Category.GetDisplayName()</span></td>
+                                <td><strong>@(string.IsNullOrWhiteSpace(note.Subject) ? "-" : note.Subject)</strong></td>
+                                <td>@note.Content</td>
+                                <td>@authorDisplay</td>
+                                <td style="text-align: right; white-space: nowrap;">
+                                    @if (note.AuthorId == currentAdvisorId)
+                                    {
+                                        <button type="button" class="btn-custom btn-outline-custom btn-sm-custom"
+                                                data-id="@note.Id"
+                                                data-cat="@catVal"
+                                                data-subj="@note.Subject"
+                                                data-mdate="@note.MeetingDate.ToString("yyyy-MM-ddTHH:mm")"
+                                                data-content="@note.Content"
+                                                onclick="openEditNoteModal(this)">
+                                            Düzenle
+                                        </button>
+                                        <form asp-area="Advisor" asp-controller="Students" asp-action="DeleteNote" method="post" style="display:inline;" onsubmit="return confirm('Bu görüşme kaydını silmek istediğinize emin misiniz?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="noteId" value="@note.Id" />
+                                            <input type="hidden" name="studentId" value="@Model.Id" />
+                                            <button type="submit" class="btn-custom btn-outline-custom btn-sm-custom" style="color: var(--status-red-text);">Sil</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
         }
-
-        <div style="flex: 1; min-width: 240px;">
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
-                <h1 style="font-size: 24px; font-weight: 800; color: #0f172a;">@Model.FullName</h1>
-                @if (Model.FormCompletedAt.HasValue)
-                {
-                    <span class="badge-custom badge-success">✓ Bilgi Formu Onaylandı</span>
-                }
-                else
-                {
-                    <span class="badge-custom badge-warning">⏳ Form Henüz Onaylanmadı</span>
-                }
-            </div>
-
-            <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--text-muted);">
-                <div><strong>Öğrenci No:</strong> <code>@Model.StudentNumber</code></div>
-                <div><strong>Bölüm:</strong> @Model.Department.Name</div>
-                <div><strong>Öğretim:</strong> @Model.EducationType.GetDisplayName()</div>
-                <div><strong>Sınıf:</strong> @Model.ClassYear. Sınıf</div>
-                <div>
-                    <strong>GANO:</strong> 
-                    <span style="font-weight: 700; color: @(Model.Gpa.HasValue && Model.Gpa.Value < 2.0m ? "var(--accent-rose)" : "var(--accent-emerald)");">
-                        @(Model.Gpa.HasValue ? Model.Gpa.Value.ToString("0.00") : "Yok")
-                    </span>
-                </div>
-            </div>
-        </div>
     </div>
 </div>
 
-<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
-    <!-- LEFT: Form Content (TF-ÖİŞL-13) -->
-    <div style="display: flex; flex-direction: column; gap: 24px;">
-        <!-- Kişisel ve İletişim Bilgileri -->
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h2 class="card-title-custom">
-                    <span>👤</span> 1. Kişisel ve İletişim Bilgileri
-                </h2>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; font-size: 13px;">
-                <div><span style="color: var(--text-muted);">T.C. Kimlik No:</span> <strong>@Model.NationalId</strong></div>
-                <div><span style="color: var(--text-muted);">Kan Grubu:</span> <strong>@(Model.PersonalInfo?.BloodType?.GetDisplayName() ?? "-")</strong></div>
-                <div><span style="color: var(--text-muted);">Cep Telefonu:</span> <strong>@(Model.PersonalInfo?.Phone ?? "-")</strong></div>
-                <div><span style="color: var(--text-muted);">E-posta:</span> <strong>@(Model.PersonalInfo?.Email ?? "-")</strong></div>
-                <div><span style="color: var(--text-muted);">Doğum Yeri / Tarihi:</span> <strong>@(Model.PersonalInfo?.BirthPlace ?? "-") / @(Model.PersonalInfo?.BirthDate?.ToString("dd.MM.yyyy") ?? "-")</strong></div>
-                <div><span style="color: var(--text-muted);">Uyruğu:</span> <strong>@(Model.PersonalInfo?.Nationality ?? "-")</strong></div>
-                <div><span style="color: var(--text-muted);">Önceki Mezun Okul:</span> <strong>@(Model.PersonalInfo?.PreviousSchool ?? "-")</strong></div>
-                <div><span style="color: var(--text-muted);">Barınma Türü:</span> <strong>@(Model.PersonalInfo?.HousingType?.GetDisplayName() ?? "-") @(Model.PersonalInfo?.HousingType == HousingType.Other ? $"({Model.PersonalInfo.HousingTypeOther})" : "")</strong></div>
-                <div style="grid-column: span 2;"><span style="color: var(--text-muted);">İkamet / Kaldığı Adres:</span> <strong>@(Model.PersonalInfo?.Address ?? "-")</strong></div>
-            </div>
-        </div>
-
-        <!-- Sağlık ve Özel Durum -->
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h2 class="card-title-custom">
-                    <span>🩺</span> 2. Sağlık ve Özel Durum
-                </h2>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; font-size: 13px;">
-                <div>
-                    <span style="color: var(--text-muted);">Engel Durumu:</span> 
-                    <strong>
-                        @if (Model.HealthInfo?.HasDisability == true)
-                        {
-                            <span class="badge-custom badge-danger">Var (%@Model.HealthInfo.DisabilityPercentage) - @Model.HealthInfo.DisabilityDescription</span>
-                        }
-                        else
-                        {
-                            <span>Yok</span>
-                        }
-                    </strong>
-                </div>
-                <div>
-                    <span style="color: var(--text-muted);">Kronik Hastalık:</span> 
-                    <strong>
-                        @if (Model.HealthInfo?.HasChronicIllness == true)
-                        {
-                            <span class="badge-custom badge-warning">Var: @Model.HealthInfo.ChronicIllnessDescription</span>
-                        }
-                        else
-                        {
-                            <span>Yok</span>
-                        }
-                    </strong>
-                </div>
-                <div>
-                    <span style="color: var(--text-muted);">Şehit / Gazi Çocuğu:</span> 
-                    <strong>@(Model.HealthInfo?.IsMartyrOrVeteranChild == true ? "EVET" : "HAYIR")</strong>
-                </div>
-                <div>
-                    <span style="color: var(--text-muted);">Yetiştirme Yurdunda Kaldı mı:</span> 
-                    <strong>@(Model.HealthInfo?.StayedInOrphanage == true ? "EVET" : "HAYIR")</strong>
-                </div>
-            </div>
-        </div>
-
-        <!-- Anne & Baba Bilgileri -->
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h2 class="card-title-custom">
-                    <span>👨‍👩‍👧</span> 3. Anne ve Baba Bilgileri
-                </h2>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                <!-- Anne -->
-                <div style="padding: 14px; background: #fdf2f8; border-radius: var(--radius-md); border: 1px solid #fbcfe8;">
-                    <div style="font-weight: 700; color: #9d174d; margin-bottom: 10px; font-size: 14px;">👩 ANNE</div>
-                    <div style="font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
-                        <div><strong>Ad Soyad:</strong> @(mother?.FullName ?? "-")</div>
-                        <div><strong>Telefon:</strong> @(mother?.Phone ?? "-")</div>
-                        <div><strong>Meslek:</strong> @(mother?.Occupation ?? "-")</div>
-                        <div><strong>İş Yeri:</strong> @(mother?.Workplace ?? "-")</div>
-                        <div><strong>Öğrenim:</strong> @(mother?.EducationLevel?.GetDisplayName() ?? "-")</div>
-                        <div><strong>Sosyal Güvence:</strong> @(mother?.HasSocialSecurity == true ? "Var" : mother?.HasSocialSecurity == false ? "Yok" : "-")</div>
-                        <div><strong>Aylık Gelir:</strong> @(mother?.MonthlyIncome.HasValue == true ? $"{mother.MonthlyIncome:C2}" : "-")</div>
-                        <div><strong>Durumu:</strong> @(mother?.IsAlive == true ? "Sağ" : mother != null ? $"{mother.DeathYear} yılında vefat etti" : "-")</div>
-                    </div>
-                </div>
-
-                <!-- Baba -->
-                <div style="padding: 14px; background: #f0fdf4; border-radius: var(--radius-md); border: 1px solid #bbf7d0;">
-                    <div style="font-weight: 700; color: #166534; margin-bottom: 10px; font-size: 14px;">👨 BABA</div>
-                    <div style="font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
-                        <div><strong>Ad Soyad:</strong> @(father?.FullName ?? "-")</div>
-                        <div><strong>Telefon:</strong> @(father?.Phone ?? "-")</div>
-                        <div><strong>Meslek:</strong> @(father?.Occupation ?? "-")</div>
-                        <div><strong>İş Yeri:</strong> @(father?.Workplace ?? "-")</div>
-                        <div><strong>Öğrenim:</strong> @(father?.EducationLevel?.GetDisplayName() ?? "-")</div>
-                        <div><strong>Sosyal Güvence:</strong> @(father?.HasSocialSecurity == true ? "Var" : father?.HasSocialSecurity == false ? "Yok" : "-")</div>
-                        <div><strong>Aylık Gelir:</strong> @(father?.MonthlyIncome.HasValue == true ? $"{father.MonthlyIncome:C2}" : "-")</div>
-                        <div><strong>Durumu:</strong> @(father?.IsAlive == true ? "Sağ" : father != null ? $"{father.DeathYear} yılında vefat etti" : "-")</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Aile, Kardeşler & Ekonomik Durum -->
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h2 class="card-title-custom">
-                    <span>💰</span> 4. Aile, Kardeşler ve Ekonomik Durum
-                </h2>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; font-size: 13px;">
-                <div><span style="color: var(--text-muted);">Anne-Baba Birlikteliği:</span> <strong>@(Model.FamilyInfo?.ParentsMaritalStatus?.GetDisplayName() ?? "-")</strong></div>
-                <div><span style="color: var(--text-muted);">Aile Aylık Geliri:</span> <strong>@(Model.FamilyInfo?.FamilyMonthlyIncome.HasValue == true ? $"{Model.FamilyInfo.FamilyMonthlyIncome:C2}" : "-")</strong></div>
-                <div><span style="color: var(--text-muted);">Ailenin Oturduğu Ev:</span> <strong>@(Model.FamilyInfo?.FamilyHousingType?.GetDisplayName() ?? "-")</strong></div>
-                <div>
-                    <span style="color: var(--text-muted);">Ailede Engelli Birey:</span> 
-                    <strong>
-                        @(Model.FamilyInfo?.DisabledFamilyMembers.ToString() ?? "Yok") 
-                        @(string.IsNullOrEmpty(Model.FamilyInfo?.DisabledSiblingNote) ? "" : $"({Model.FamilyInfo.DisabledSiblingNote})")
-                    </strong>
-                </div>
-                <div style="grid-column: span 2;">
-                    <span style="color: var(--text-muted);">Ailenin Sahip Olduğu Mülkler:</span> 
-                    <strong>@(Model.FamilyInfo?.FamilyAssets.ToString() ?? "Yok")</strong>
-                </div>
-                <div style="grid-column: span 2;">
-                    <span style="color: var(--text-muted);">Aile Adresi & Tel:</span> 
-                    <strong>@(Model.FamilyInfo?.FamilyAddress ?? "-") / @(Model.FamilyInfo?.FamilyPhone ?? "-")</strong>
-                </div>
-
-                <!-- Kardeş Sayıları -->
-                <div style="grid-column: span 2; border-top: 1px solid var(--border-subtle); padding-top: 12px; margin-top: 6px;">
-                    <strong style="color: var(--primary-700); display: block; margin-bottom: 8px;">Kardeş Dağılımı:</strong>
-                    <div style="display: flex; gap: 16px; flex-wrap: wrap;">
-                        <span>İlk/Ortaokul: <strong>@(Model.FamilyInfo?.SiblingsInPrimaryOrMiddleSchool ?? 0)</strong></span>
-                        <span>Lise: <strong>@(Model.FamilyInfo?.SiblingsInHighSchool ?? 0)</strong></span>
-                        <span>Üniversite (Şehir İçi): <strong>@(Model.FamilyInfo?.SiblingsInUniversityInCity ?? 0)</strong></span>
-                        <span>Üniversite (Şehir Dışı): <strong>@(Model.FamilyInfo?.SiblingsInUniversityOutOfCity ?? 0)</strong></span>
-                        <span>Toplam: <strong>@(Model.FamilyInfo?.TotalSiblings ?? 0)</strong></span>
-                    </div>
-                </div>
-
-                <!-- Öğrencinin Kendi Ekonomisi -->
-                <div style="grid-column: span 2; border-top: 1px solid var(--border-subtle); padding-top: 12px; margin-top: 6px;">
-                    <strong style="color: var(--primary-700); display: block; margin-bottom: 8px;">Öğrencinin Kendi Ekonomisi:</strong>
-                    <div style="display: flex; gap: 24px; flex-wrap: wrap;">
-                        <div>
-                            Burs: <strong>@(Model.FamilyInfo?.HasScholarship == true ? $"Evet ({Model.FamilyInfo.ScholarshipAmount:C2})" : "Hayır")</strong>
-                        </div>
-                        <div>
-                            Öğrenim Kredisi: <strong>@(Model.FamilyInfo?.HasStudentLoan == true ? $"Evet ({Model.FamilyInfo.StudentLoanAmount:C2})" : "Hayır")</strong>
-                        </div>
-                        <div>
-                            Çalışma Durumu: <strong>@(Model.FamilyInfo?.IsWorking == true ? $"Evet ({Model.FamilyInfo.WorkIncome:C2})" : "Hayır")</strong>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- RIGHT: Advisor Notes & Assignment History (Side Column) -->
-    <div style="display: flex; flex-direction: column; gap: 24px;">
-        <!-- Add Note Card (Hidden on print) -->
-        <div class="card-custom no-print">
-            <div class="card-header-custom">
-                <h3 class="card-title-custom">
-                    <span>✏️</span> Danışman Notu Ekle
-                </h3>
-            </div>
-
-            <form asp-area="Advisor" asp-controller="Students" asp-action="AddNote" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="studentId" value="@Model.Id" />
-
-                <div class="form-group-custom">
-                    <label class="form-label-custom">Not & Görüşler</label>
-                    <textarea name="content" rows="3" class="form-control-custom" placeholder="Öğrenci ile yapılan görüşmeler, kariyer hedefleri, özel durumlar..." required></textarea>
-                </div>
-
-                <div class="form-group-custom">
-                    <label class="form-label-custom">Hatırlatma Tarihi (İsteğe Bağlı)</label>
-                    <input type="date" name="reminderDate" class="form-control-custom" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
-                    <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px;">
-                        Tarih girilirse danışman ana sayfasındaki "Yaklaşan Hatırlatmalar" kutusunda görünür.
-                    </small>
-                </div>
-
-                <button type="submit" class="btn-custom btn-primary-custom" style="width: 100%;">
-                    Notu Kaydet
-                </button>
-            </form>
-        </div>
-
-        <!-- Notes List Card -->
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h3 class="card-title-custom">
-                    <span>📌</span> Danışman Notları (@Model.Notes.Count)
-                </h3>
-            </div>
-
-            @if (!Model.Notes.Any())
-            {
-                <div style="font-size: 13px; color: var(--text-muted); text-align: center; padding: 20px;">
-                    Bu öğrenci için henüz danışman notu girilmemiş.
-                </div>
-            }
-            else
-            {
-                <div style="display: flex; flex-direction: column; gap: 14px;">
-                    @foreach (var note in Model.Notes.OrderByDescending(n => n.CreatedAt))
+<!-- SEKME 4: Danışmanlık Geçmişi -->
+<div id="dtab-content-4" class="no-print" style="@(initialTab == 4 ? "" : "display: none;")">
+    <div class="card-custom" style="border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);">
+        <div class="table-responsive-custom">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Danışman Öğretim Elemanı</th>
+                        <th>Atama Başlangıç Tarihi</th>
+                        <th>Bitiş Tarihi</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var assignment in Model.AdvisorAssignments.OrderByDescending(a => a.StartDate))
                     {
-                        <div style="padding: 12px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); font-size: 13px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                <strong style="color: var(--primary-800);">@note.Author.DisplayName</strong>
-                                <span style="font-size: 11px; color: var(--text-muted);">@note.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
-                            </div>
-
-                            <p style="color: #334155; margin-bottom: 8px; line-height: 1.5;">@note.Content</p>
-
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                @if (note.ReminderDate.HasValue)
+                        <tr>
+                            <td><strong>@assignment.Advisor.DisplayName</strong></td>
+                            <td>@assignment.StartDate.ToString("dd.MM.yyyy")</td>
+                            <td>@(assignment.EndDate.HasValue ? assignment.EndDate.Value.ToString("dd.MM.yyyy") : "-")</td>
+                            <td>
+                                @if (!assignment.EndDate.HasValue)
                                 {
-                                    <span class="badge-custom badge-warning" style="font-size: 11px;">
-                                        ⏰ @note.ReminderDate.Value.ToString("dd.MM.yyyy")
-                                    </span>
+                                    <span class="badge-custom badge-success">Mevcut Danışman</span>
                                 }
                                 else
                                 {
-                                    <span></span>
+                                    <span class="badge-custom badge-neutral">Önceki Dönem</span>
                                 }
-
-                                @if (note.AuthorId == currentAdvisorId)
-                                {
-                                    <form asp-area="Advisor" asp-controller="Students" asp-action="DeleteNote" method="post" style="display:inline;" onsubmit="return confirm('Bu notu silmek istediğinize emin misiniz?');" class="no-print">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="noteId" value="@note.Id" />
-                                        <input type="hidden" name="studentId" value="@Model.Id" />
-                                        <button type="submit" class="btn-custom btn-outline-custom btn-sm-custom" style="color: var(--accent-rose); border-color: transparent; padding: 2px 6px;">
-                                            Sil
-                                        </button>
-                                    </form>
-                                }
-                            </div>
-                        </div>
+                            </td>
+                        </tr>
                     }
-                </div>
-            }
-        </div>
-
-        <!-- Advisor Assignment History Card -->
-        <div class="card-custom">
-            <div class="card-header-custom">
-                <h3 class="card-title-custom">
-                    <span>📜</span> Danışmanlık Geçmişi
-                </h3>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
-                @foreach (var assignment in Model.AdvisorAssignments.OrderByDescending(a => a.StartDate))
-                {
-                    <div style="padding: 8px 10px; background: #f8fafc; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            <strong>@assignment.Advisor.DisplayName</strong>
-                            <div style="color: var(--text-muted); font-size: 11px;">
-                                @assignment.StartDate.ToString("dd.MM.yyyy") - @(assignment.EndDate.HasValue ? assignment.EndDate.Value.ToString("dd.MM.yyyy") : "Günümüz")
-                            </div>
-                        </div>
-                        @if (!assignment.EndDate.HasValue)
-                        {
-                            <span class="badge-custom badge-success" style="font-size: 11px;">Aktif</span>
-                        }
-                    </div>
-                }
-            </div>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
+
+<!-- Modal: Görüşme Düzenle -->
+<div class="su-modal-backdrop no-print" id="modalEditNote" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="su-modal" style="max-width: 520px;">
+        <div class="su-modal-header">
+            <strong style="color: var(--su-navy);">Görüşme Kaydını Düzenle</strong>
+            <button type="button" class="su-modal-close" onclick="document.getElementById('modalEditNote').classList.remove('open')">&times;</button>
+        </div>
+
+        <form asp-area="Advisor" asp-controller="Students" asp-action="EditNote" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="studentId" value="@Model.Id" />
+            <input type="hidden" name="noteId" id="editNoteId" />
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Görüşme Kategorisi</label>
+                <select name="category" id="editNoteCategory" class="form-control-custom" asp-items="Html.GetEnumSelectList<AdvisorNoteCategory>()"></select>
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Görüşme Konusu *</label>
+                <input type="text" name="subject" id="editNoteSubject" class="form-control-custom" required />
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Görüşme Tarihi</label>
+                <input type="datetime-local" name="meetingDate" id="editNoteMeetingDate" class="form-control-custom" />
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Görüşme Özeti / Notu *</label>
+                <textarea name="content" id="editNoteContent" rows="4" class="form-control-custom" required></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                <button type="button" class="btn-custom btn-outline-custom" onclick="document.getElementById('modalEditNote').classList.remove('open')">İptal</button>
+                <button type="submit" class="btn-custom btn-primary-custom">Değişiklikleri Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function switchDetailTab(idx) {
+        for (let i = 1; i <= 4; i++) {
+            const btn = document.getElementById('dtab-btn-' + i);
+            const content = document.getElementById('dtab-content-' + i);
+            if (btn && content) {
+                btn.classList.toggle('active', i === idx);
+                content.style.display = i === idx ? 'block' : 'none';
+            }
+        }
+    }
+
+    function printStudentForm() {
+        switchDetailTab(1);
+        window.print();
+    }
+
+    function openEditNoteModal(btn) {
+        document.getElementById('editNoteId').value = btn.getAttribute('data-id');
+        document.getElementById('editNoteCategory').value = btn.getAttribute('data-cat');
+        document.getElementById('editNoteSubject').value = btn.getAttribute('data-subj');
+        document.getElementById('editNoteMeetingDate').value = btn.getAttribute('data-mdate');
+        document.getElementById('editNoteContent').value = btn.getAttribute('data-content');
+        document.getElementById('modalEditNote').classList.add('open');
+    }
+
+    function filterNotesByCategory(catVal) {
+        const rows = document.querySelectorAll('#notesTableBody tr');
+        rows.forEach(row => {
+            row.style.display = (!catVal || row.getAttribute('data-note-category') === catVal) ? '' : 'none';
+        });
+    }
+</script>

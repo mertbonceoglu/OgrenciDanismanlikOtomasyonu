@@ -1,118 +1,174 @@
 @model OgrenciDanismanlik.Web.Areas.Student.Models.StudentDashboardViewModel
 @using OgrenciDanismanlik.Web.Infrastructure
 @{
-    ViewData["Title"] = "Öğrenci Portalı";
+    ViewData["Title"] = "Anasayfa";
     Layout = "_Layout";
+    var photoSrc = !string.IsNullOrEmpty(Model.PhotoPath)
+        ? Url.Content("~/" + Model.PhotoPath.TrimStart('/'))
+        : null;
 }
 
-<!-- Welcome Banner -->
-<div class="card-custom" style="margin-bottom: 24px; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: #fff; border: none;">
-    <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap;">
-        @if (!string.IsNullOrEmpty(Model.PhotoPath))
-        {
-            <img src="@Model.PhotoPath" alt="@Model.FullName" 
-                 style="width: 80px; height: 95px; border-radius: var(--radius-md); object-fit: cover; border: 2px solid rgba(255,255,255,0.3);" />
-        }
-        else
-        {
-            <div style="width: 80px; height: 95px; border-radius: var(--radius-md); background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 32px; border: 1px dashed rgba(255,255,255,0.3);">
-                🎓
-            </div>
-        }
-
-        <div style="flex: 1; min-width: 240px;">
-            <div style="font-size: 13px; color: #a5b4fc; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Öğrenci Bilgi Ekranı</div>
-            <h1 style="font-size: 26px; font-weight: 800; color: #fff; margin-top: 4px;">Hoş Geldin, @Model.FullName</h1>
-            <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #cbd5e1; margin-top: 8px;">
-                <div>Öğrenci No: <strong>@Model.StudentNumber</strong></div>
-                <div>Bölüm: <strong>@Model.DepartmentName</strong></div>
-                <div>Sınıf: <strong>@Model.ClassYear. Sınıf (@Model.EducationType.GetDisplayName())</strong></div>
-                <div>GANO: <strong>@(Model.Gpa.HasValue ? Model.Gpa.Value.ToString("0.00") : "Henüz Hesaplanmadı")</strong></div>
-            </div>
+<!-- Aktif Öğretim Yılı ve Dönem Şeridi -->
+<div class="card-custom" style="margin-bottom: 18px; padding: 12px 18px; background: linear-gradient(90deg, #0c2344 0%, #1e5a96 100%); color: #ffffff; border: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+            <span style="font-size: 11px; color: #fde047; font-weight: 700;">AKADEMİK TAKVİM</span>
+            <div style="font-size: 15px; font-weight: 700;">@Model.Setting.AcademicYear Eğitim-Öğretim Yılı • @Model.Setting.SemesterName</div>
+        </div>
+        <div style="font-size: 12.5px; color: #e2e8f0;">
+            Dönem Başlangıç - Bitiş: <strong>@Model.Setting.SemesterStartDate.ToString("dd.MM.yyyy") – @Model.Setting.SemesterEndDate.ToString("dd.MM.yyyy")</strong>
         </div>
     </div>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
-    <!-- Form Status Card -->
+<div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: start;">
     <div class="card-custom">
-        <div class="card-header-custom">
-            <h2 class="card-title-custom">
-                <span>📝</span> Öğrenci Bilgi Formu (TF-ÖİŞL-13)
-            </h2>
+        <div class="obis-profile-box">
+            <div class="obis-photo-frame">
+                @if (!string.IsNullOrEmpty(photoSrc))
+                {
+                    <img src="@photoSrc" alt="@Model.FullName" />
+                }
+                else
+                {
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                }
+            </div>
+
+            <div style="flex: 1; min-width: 0;">
+                <table class="obis-kv-table">
+                    <tbody>
+                        <tr>
+                            <th>Öğrenci No:</th>
+                            <td>@Model.StudentNumber</td>
+                        </tr>
+                        <tr>
+                            <th>Adı Soyadı:</th>
+                            <td>@Model.FullName.ToUpper()</td>
+                        </tr>
+                        <tr>
+                            <th>Fakülte:</th>
+                            <td>@Model.FacultyName.ToUpper()</td>
+                        </tr>
+                        <tr>
+                            <th>Bölüm:</th>
+                            <td>@Model.DepartmentName.ToUpper() (@(Model.EducationType == OgrenciDanismanlik.Web.Entities.EducationType.Evening ? "İ.Ö" : "N.Ö"))</td>
+                        </tr>
+                        <tr>
+                            <th>Danışman:</th>
+                            <td>@(Model.AdvisorName ?? "Henüz Atanmadı")</td>
+                        </tr>
+                        <tr>
+                            <th>Sınıf / Durum:</th>
+                            <td>
+                                @Model.ClassYear. Sınıf
+                                @if (Model.CanGraduate)
+                                {
+                                    <span class="badge-custom badge-info" style="margin-left: 6px;">Mezun Olabilir</span>
+                                }
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>GANO:</th>
+                            <td>@(Model.Gpa.HasValue ? Model.Gpa.Value.ToString("0.00") : "-")</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.AdvisorEmail))
+        {
+            <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light); display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Danışman İletişim:</span>
+                <a href="mailto:@Model.AdvisorEmail" class="btn-custom btn-primary-custom btn-sm-custom">
+                    Danışmanıma Mail At (@Model.AdvisorEmail)
+                </a>
+            </div>
+        }
+    </div>
+
+    <div class="card-custom">
+        <div style="background: #eef4fa; border: 1px solid #d5e3f2; padding: 7px 12px; text-align: center; font-size: 12px; font-weight: 700; color: var(--su-blue); margin-bottom: 16px;">
+            ÖĞRENCİ BİLGİ FORMU DURUMU
         </div>
 
         @if (Model.FormCompletedAt.HasValue)
         {
             <div class="alert-custom alert-success-custom">
-                <span>✓</span>
                 <div>
-                    <strong>Bilgi Formunuz Onaylanmıştır.</strong>
-                    <div style="font-size: 12px; margin-top: 2px;">Onay Tarihi: @Model.FormCompletedAt.Value.ToString("dd.MM.yyyy HH:mm")</div>
+                    <strong>Öğrenci Bilgi Formunuz Onaylanmıştır</strong>
+                    <div style="font-size: 12px; margin-top: 3px;">
+                        Son Beyan Tarihi: @Model.FormCompletedAt.Value.ToString("dd.MM.yyyy HH:mm")
+                    </div>
                 </div>
             </div>
-            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-                Telefon, adres veya barınma durumunuz değiştiğinde formunuzu güncelleyebilirsiniz. Güncellemeler danışman hocanıza anında yansır.
+            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">
+                Bilgilerinizde değişiklik olduğunda formunuzu güncelleyebilir veya resmi PDF çıktısını indirebilirsiniz.
             </p>
-            <a asp-area="Student" asp-controller="Form" asp-action="Index" class="btn-custom btn-primary-custom" style="width: 100%;">
-                Form Bilgilerimi Güncelle →
-            </a>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a asp-area="Student" asp-controller="Form" asp-action="Index" class="btn-custom btn-primary-custom">
+                    Formu Görüntüle / Güncelle
+                </a>
+                <a asp-area="Student" asp-controller="Form" asp-action="DownloadMyPdf" class="btn-custom btn-outline-custom">
+                    Resmi PDF İndir
+                </a>
+            </div>
         }
         else
         {
-            <div class="alert-custom alert-error-custom">
-                <span>⚠️</span>
+            <div class="alert-custom alert-info-custom" style="background: #fff8e1; border-color: #ffecb3; color: #7c4d00;">
                 <div>
-                    <strong>Formunuz Henüz Doldurulmadı!</strong>
-                    <div style="font-size: 12px; margin-top: 2px;">Fakülte yönergesi gereği 1. sınıf danışmanlık formunu eksiksiz doldurmanız gerekmektedir.</div>
+                    <strong>Öğrenci Bilgi Formunuz Henüz Tamamlanmadı</strong>
+                    <div style="font-size: 12px; margin-top: 3px;">
+                        Danışmanlık ve burs değerlendirme süreçleri için Öğrenci Bilgi Formunu eksiksiz doldurup onaylayınız.
+                    </div>
                 </div>
             </div>
-            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-                Kişisel, ailevi ve sosyoekonomik bilgilerinizi doldurarak danışman onayına sunabilirsiniz.
-            </p>
-            <a asp-area="Student" asp-controller="Form" asp-action="Index" class="btn-custom btn-primary-custom" style="width: 100%; padding: 12px;">
-                Formu Şimdi Doldur →
+            <a asp-area="Student" asp-controller="Form" asp-action="Index" class="btn-custom btn-primary-custom">
+                Öğrenci Bilgi Formunu Doldur
             </a>
         }
     </div>
+</div>
 
-    <!-- Advisor Info Card -->
-    <div class="card-custom">
-        <div class="card-header-custom">
-            <h2 class="card-title-custom">
-                <span>👨‍🏫</span> Akademik Danışmanınız
-            </h2>
-        </div>
-
+<!-- Danışman Duyuruları Panosu -->
+<div class="card-custom" style="margin-top: 20px;">
+    <div style="background: #eef4fa; border: 1px solid #d5e3f2; padding: 7px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--su-blue); margin-bottom: 14px;">
+        <span>DANIŞMAN DUYURULARI</span>
         @if (!string.IsNullOrEmpty(Model.AdvisorName))
         {
-            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px;">
-                <div style="width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--primary-100); color: var(--primary-700); display: flex; align-items: center; justify-content: center; font-size: 22px;">
-                    👨‍🏫
-                </div>
-                <div>
-                    <h3 style="font-size: 16px; font-weight: 700; color: #0f172a;">@Model.AdvisorName</h3>
-                    <div style="font-size: 13px; color: var(--text-muted);">Akademik Danışman</div>
-                </div>
-            </div>
-
-            @if (!string.IsNullOrEmpty(Model.AdvisorEmail))
-            {
-                <div style="padding: 12px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); font-size: 13px; margin-bottom: 16px;">
-                    <span style="color: var(--text-muted);">İletişim E-posta:</span>
-                    <a href="mailto:@Model.AdvisorEmail" style="font-weight: 600; margin-left: 6px;">@Model.AdvisorEmail</a>
-                </div>
-            }
-
-            <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
-                Ders kayıtları, mezuniyet takibi ve üniversite hayatınızla ilgili tüm rehberlik süreçlerinde danışmanınızla görüşebilirsiniz.
-            </p>
-        }
-        else
-        {
-            <div style="font-size: 13px; color: var(--text-muted); text-align: center; padding: 24px;">
-                Henüz danışman atamanız yapılmamış veya senkronizasyon bekleniyor.
-            </div>
+            <span style="font-weight: 600; color: var(--text-secondary);">@Model.AdvisorName</span>
         }
     </div>
+
+    @if (!Model.Announcements.Any())
+    {
+        <div style="font-size: 13px; color: var(--text-muted); padding: 10px 4px;">
+            Danışmanınız tarafından yayınlanmış aktif bir duyuru bulunmamaktadır.
+        </div>
+    }
+    else
+    {
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            @foreach (var item in Model.Announcements)
+            {
+                <div style="padding: 12px 14px; border: 1px solid var(--border-light); background: #fbfcfe; border-radius: var(--radius-sm);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="badge-custom badge-info">Duyuru</span>
+                            <strong style="font-size: 13.5px; color: var(--su-navy);">@item.Title</strong>
+                        </div>
+                        <span style="font-size: 11.5px; color: var(--text-muted);">@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                    </div>
+                    <div style="font-size: 13px; color: var(--text-main); line-height: 1.5;">
+                        @item.Content
+                    </div>
+                </div>
+            }
+        </div>
+    }
 </div>

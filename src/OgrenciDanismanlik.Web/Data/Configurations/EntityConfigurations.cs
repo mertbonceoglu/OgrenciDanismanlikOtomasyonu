@@ -23,11 +23,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
-        builder.Property(x => x.UserName).HasMaxLength(50).IsRequired();
+        builder.Property(x => x.UserName).HasMaxLength(150).IsRequired();
         builder.HasIndex(x => x.UserName).IsUnique();
-        builder.Property(x => x.PasswordHash).IsRequired();
         builder.Property(x => x.FullName).HasMaxLength(150).IsRequired();
         builder.Property(x => x.Email).HasMaxLength(150);
+        builder.HasIndex(x => x.Email).IsUnique().HasFilter("[Email] IS NOT NULL");
     }
 }
 
@@ -58,10 +58,10 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
     {
         builder.Property(x => x.StudentNumber).HasMaxLength(30).IsRequired();
         builder.HasIndex(x => x.StudentNumber).IsUnique();
-        builder.Property(x => x.NationalId).HasMaxLength(11).IsRequired();
         builder.Property(x => x.FirstName).HasMaxLength(100).IsRequired();
         builder.Property(x => x.LastName).HasMaxLength(100).IsRequired();
         builder.Property(x => x.Gpa).HasPrecision(4, 2);
+        builder.Property(x => x.CanGraduate).HasDefaultValue(false);
         builder.Property(x => x.KvkkVersion).HasMaxLength(20);
         builder.Ignore(x => x.FullName);
 
@@ -80,7 +80,6 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             .HasForeignKey(x => x.CurrentAdvisorId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // Bilgi formu bölümleri: öğrenci başına en fazla bir kayıt (1'e 1).
         builder.HasOne(x => x.PersonalInfo).WithOne(x => x.Student)
             .HasForeignKey<StudentPersonalInfo>(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(x => x.HealthInfo).WithOne(x => x.Student)
@@ -88,6 +87,8 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.HasOne(x => x.FamilyInfo).WithOne(x => x.Student)
             .HasForeignKey<StudentFamilyInfo>(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Parents).WithOne(x => x.Student)
+            .HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.OtherScholarships).WithOne(x => x.Student)
             .HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -101,7 +102,6 @@ public class AdvisorAssignmentConfiguration : IEntityTypeConfiguration<AdvisorAs
             .HasForeignKey(x => x.StudentId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Danışman silinse bile geçmiş kaydı korunmalı; bu yüzden Restrict.
         builder.HasOne(x => x.Advisor)
             .WithMany()
             .HasForeignKey(x => x.AdvisorId)
@@ -113,7 +113,11 @@ public class AdvisorNoteConfiguration : IEntityTypeConfiguration<AdvisorNote>
 {
     public void Configure(EntityTypeBuilder<AdvisorNote> builder)
     {
+        builder.Property(x => x.AuthorName).HasMaxLength(200).HasDefaultValue("");
+        builder.Property(x => x.Subject).HasMaxLength(200).HasDefaultValue("");
         builder.Property(x => x.Content).HasMaxLength(4000).IsRequired();
+        builder.Property(x => x.MeetingDate).HasDefaultValueSql("GETDATE()");
+        builder.Property(x => x.Category).HasDefaultValue(AdvisorNoteCategory.General).HasSentinel((AdvisorNoteCategory)0);
 
         builder.HasOne(x => x.Student)
             .WithMany(x => x.Notes)
@@ -135,7 +139,6 @@ public class StudentPersonalInfoConfiguration : IEntityTypeConfiguration<Student
         builder.Property(x => x.Phone).HasMaxLength(20);
         builder.Property(x => x.Email).HasMaxLength(150);
         builder.Property(x => x.BirthPlace).HasMaxLength(100);
-        builder.Property(x => x.Nationality).HasMaxLength(50);
         builder.Property(x => x.HousingTypeOther).HasMaxLength(150);
         builder.Property(x => x.Address).HasMaxLength(500);
         builder.Property(x => x.PreviousSchool).HasMaxLength(200);
@@ -147,7 +150,11 @@ public class StudentHealthInfoConfiguration : IEntityTypeConfiguration<StudentHe
     public void Configure(EntityTypeBuilder<StudentHealthInfo> builder)
     {
         builder.Property(x => x.DisabilityDescription).HasMaxLength(300);
+        builder.Property(x => x.HasNonReportedIssue).HasDefaultValue(false);
+        builder.Property(x => x.NonReportedIssueDescription).HasMaxLength(500);
         builder.Property(x => x.ChronicIllnessDescription).HasMaxLength(300);
+        builder.Property(x => x.IsDisasterVictim).HasDefaultValue(false);
+        builder.Property(x => x.IsNationalAthlete).HasDefaultValue(false);
     }
 }
 
@@ -167,9 +174,21 @@ public class StudentFamilyInfoConfiguration : IEntityTypeConfiguration<StudentFa
 {
     public void Configure(EntityTypeBuilder<StudentFamilyInfo> builder)
     {
+        builder.Property(x => x.FamilyCity).HasMaxLength(80);
         builder.Property(x => x.FamilyAddress).HasMaxLength(500);
         builder.Property(x => x.FamilyPhone).HasMaxLength(20);
         builder.Property(x => x.DisabledSiblingNote).HasMaxLength(200);
+        builder.Property(x => x.ReceivesKykScholarship).HasDefaultValue(false);
+        builder.Property(x => x.ReceivesOtherScholarship).HasDefaultValue(false);
+        builder.Property(x => x.WorkType).HasDefaultValue(StudentWorkType.None).HasSentinel((StudentWorkType)(-1));
+    }
+}
+
+public class StudentScholarshipConfiguration : IEntityTypeConfiguration<StudentScholarship>
+{
+    public void Configure(EntityTypeBuilder<StudentScholarship> builder)
+    {
+        builder.Property(x => x.InstitutionName).HasMaxLength(200).IsRequired();
     }
 }
 
@@ -179,5 +198,34 @@ public class ObisSyncLogConfiguration : IEntityTypeConfiguration<ObisSyncLog>
     {
         builder.Property(x => x.TriggeredBy).HasMaxLength(150).IsRequired();
         builder.Property(x => x.ErrorMessage).HasMaxLength(2000);
+    }
+}
+
+public class AdvisorAnnouncementConfiguration : IEntityTypeConfiguration<AdvisorAnnouncement>
+{
+    public void Configure(EntityTypeBuilder<AdvisorAnnouncement> builder)
+    {
+        builder.Property(x => x.Title).HasMaxLength(150).IsRequired();
+        builder.Property(x => x.Content).HasMaxLength(2000).IsRequired();
+
+        builder.HasOne(x => x.Advisor)
+            .WithMany()
+            .HasForeignKey(x => x.AdvisorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.TargetStudent)
+            .WithMany()
+            .HasForeignKey(x => x.TargetStudentId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class SystemSettingConfiguration : IEntityTypeConfiguration<SystemSetting>
+{
+    public void Configure(EntityTypeBuilder<SystemSetting> builder)
+    {
+        builder.Property(x => x.AcademicYear).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.SemesterName).HasMaxLength(50).IsRequired();
+        builder.Property(x => x.ActiveDepartmentCode).HasMaxLength(20).IsRequired();
     }
 }

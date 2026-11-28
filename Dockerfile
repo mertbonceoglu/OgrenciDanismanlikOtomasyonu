@@ -7,13 +7,18 @@ COPY ["src/OgrenciDanismanlik.Web/OgrenciDanismanlik.Web.csproj", "src/OgrenciDa
 RUN dotnet restore "src/OgrenciDanismanlik.Web/OgrenciDanismanlik.Web.csproj"
 
 # Copy source code and build
-COPY . .
+COPY ["src/OgrenciDanismanlik.Web/", "src/OgrenciDanismanlik.Web/"]
 WORKDIR "/app/src/OgrenciDanismanlik.Web"
 RUN dotnet publish "OgrenciDanismanlik.Web.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 # Runtime Stage
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
+
+# PDFsharp-MigraDoc ve Türkçe karakter desteği için sistem fontları
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fontconfig fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
 
 # Turkish culture support
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false

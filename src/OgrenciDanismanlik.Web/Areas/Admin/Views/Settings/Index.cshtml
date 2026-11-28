@@ -1,0 +1,90 @@
+@model OgrenciDanismanlik.Web.Entities.SystemSetting
+@using OgrenciDanismanlik.Web.Services
+@{
+    ViewData["Title"] = "Asgari Ücret ve Dönem Ayarları";
+    Layout = "_Layout";
+    var brackets = ViewBag.Brackets as List<IncomeBracketRow> ?? [];
+}
+
+<div style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: start;">
+    <div class="card-custom">
+        <div class="card-header-custom">
+            <div class="card-title-custom">Akademik Dönem ve Net Asgari Ücret Tanımı</div>
+        </div>
+
+        <form asp-area="Admin" asp-controller="Settings" asp-action="Save" method="post">
+            @Html.AntiForgeryToken()
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;">
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Öğretim Yılı</label>
+                    <input asp-for="AcademicYear" class="form-control-custom" required />
+                </div>
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Dönem Adı</label>
+                    <input asp-for="SemesterName" class="form-control-custom" required />
+                </div>
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Dönem Başlangıç Tarihi</label>
+                    <input asp-for="SemesterStartDate" type="date" class="form-control-custom" required />
+                </div>
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Dönem Bitiş Tarihi</label>
+                    <input asp-for="SemesterEndDate" type="date" class="form-control-custom" required />
+                </div>
+                <div class="form-group-custom" style="grid-column: 1 / -1;">
+                    <label class="form-label-custom">Güncel Net Asgari Ücret (TL) *</label>
+                    <input asp-for="NetMinimumWage" type="number" step="0.01" min="1" class="form-control-custom" required />
+                    <small style="color: var(--text-muted); font-size: 11.5px; display: block; margin-top: 4px;">
+                        Asgari ücret yılda 1-2 kez değiştiğinde buradan güncellenir; standart 100 puanlık burs gelir dilimleri ve tüm öğrencilerin puanları otomatik olarak bu değere göre hesaplanır.
+                    </small>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light);">
+                <button type="submit" class="btn-custom btn-primary-custom">
+                    Kaydet
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card-custom">
+        <div class="card-header-custom">
+            <div class="card-title-custom">Otomatik Hesaplanan Burs Gelir Aralıkları</div>
+        </div>
+        <p style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 12px;">
+            Baz alınan net asgari ücret (<strong>@Model.NetMinimumWage.ToString("C2")</strong>) üzerinden kişi başına düşen aylık gelir karşılıkları (salt görüntüleme):
+        </p>
+        <div class="table-responsive-custom">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Asgari Ücret Oranı</th>
+                        <th>Kişi Başı TL Aralığı</th>
+                        <th style="text-align: right;">Puan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in brackets)
+                    {
+                        <tr>
+                            <td style="font-size: 12px;">@b.Label</td>
+                            <td style="font-size: 12px;">
+                                @if (b.MaxTl.HasValue)
+                                {
+                                    <span>@b.MinTl.ToString("N0") – @b.MaxTl.Value.ToString("N0") ₺</span>
+                                }
+                                else
+                                {
+                                    <span>@b.MinTl.ToString("N0") ₺ üzeri</span>
+                                }
+                            </td>
+                            <td style="text-align: right;"><span class="badge-custom badge-info">@b.Points Puan</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

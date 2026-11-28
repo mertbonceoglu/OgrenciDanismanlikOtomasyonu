@@ -18,6 +18,15 @@ services:
       start_period: 15s
     restart: unless-stopped
 
+  obis-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.obis
+    container_name: ogrenci_danismanlik_obis_api
+    ports:
+      - "5174:8080"
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -28,14 +37,18 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Server=db,1433;Database=OgrenciDanismanlik;User Id=sa;Password=SuperStrongDanisman2026!;TrustServerCertificate=True
-      - Obis__UseMock=true
+      - Obis__UseMock=false
+      - Obis__BaseUrl=http://obis-api:8080
       - Obis__SyncIntervalMinutes=180
+      - PathBase=/danismanlik
       - Seed__DemoData=true
     volumes:
       - uploads_data:/app/wwwroot/uploads
     depends_on:
       db:
         condition: service_healthy
+      obis-api:
+        condition: service_started
     restart: unless-stopped
 
 volumes:

@@ -6,17 +6,14 @@ public class ObisOptions
     public const string SectionName = "Obis";
 
     /// <summary>
-    /// true: Sahte (mock) veri kullanılır (MockData/obis-mock-data.json).
-    /// false: Gerçek OBİS API'sine (BaseUrl) bağlanılır.
-    /// Canlıya geçerken sadece bu değeri false yapıp BaseUrl/ApiKey girmek yeterlidir.
+    /// false: Bağımsız OBİS Web Servis API'sine (BaseUrl) HTTP isteği atar (varsayılan).
+    /// true: Yalnızca acil çevrimdışı test yedeği için yerel JSON kullanır.
     /// </summary>
-    public bool UseMock { get; set; } = true;
+    public bool UseMock { get; set; } = false;
 
-    public string? BaseUrl { get; set; }
+    public string BaseUrl { get; set; } = "http://localhost:5174";
     public string? ApiKey { get; set; }
-
-    /// <summary>Mock veri dosyasının yolu (uygulama klasörüne göre).</summary>
-    public string MockDataPath { get; set; } = "MockData/obis-mock-data.json";
+    public string[] DepartmentCodes { get; set; } = ["331100"];
 
     /// <summary>Otomatik senkronizasyonun kaç dakikada bir çalışacağı. 0 ise otomatik çalışmaz.</summary>
     public int SyncIntervalMinutes { get; set; } = 360;

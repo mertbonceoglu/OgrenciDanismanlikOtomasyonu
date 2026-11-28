@@ -1,0 +1,85 @@
+@using Microsoft.AspNetCore.WebUtilities
+@{
+    int totalCount = ViewBag.TotalCount ?? 0;
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int pageSize = ViewBag.PageSize ?? 20;
+    int totalPages = ViewBag.TotalPages ?? 1;
+
+    if (totalCount == 0)
+    {
+        return;
+    }
+
+    int startItem = (currentPage - 1) * pageSize + 1;
+    int endItem = Math.Min(currentPage * pageSize, totalCount);
+    string basePath = $"{Context.Request.PathBase}{Context.Request.Path}";
+
+    string BuildPageUrl(int targetPage)
+    {
+        var queryParams = Context.Request.Query
+            .Where(kv => !string.Equals(kv.Key, "Page", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(kv => kv.Value.Select(v => new KeyValuePair<string, string?>(kv.Key, v)))
+            .ToList();
+        queryParams.Add(new KeyValuePair<string, string?>("Page", targetPage.ToString()));
+        return QueryHelpers.AddQueryString(basePath, queryParams);
+    }
+
+    var pageNumbers = new List<int>();
+    for (var p = 1; p <= totalPages; p++)
+    {
+        if (p == 1 || p == totalPages || (p >= currentPage - 2 && p <= currentPage + 2))
+        {
+            pageNumbers.Add(p);
+        }
+    }
+}
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--border-color);">
+    <div style="font-size: 13px; color: var(--text-muted);">
+        Toplam <strong>@totalCount</strong> öğrenciden <strong>@startItem–@endItem</strong> arası gösteriliyor
+        <span style="margin-left: 6px;">(Sayfa @currentPage / @totalPages)</span>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <nav aria-label="Sayfalama" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+            @if (currentPage > 1)
+            {
+                <a href="@BuildPageUrl(currentPage - 1)" class="btn-custom btn-outline-custom btn-sm-custom">Önceki</a>
+            }
+            else
+            {
+                <span class="btn-custom btn-outline-custom btn-sm-custom" style="opacity: 0.45; pointer-events: none;">Önceki</span>
+            }
+
+            @{ int prevPage = 0; }
+            @foreach (var p in pageNumbers)
+            {
+                if (prevPage > 0 && p - prevPage > 1)
+                {
+                    <span style="padding: 0 4px; color: var(--text-muted);">…</span>
+                }
+
+                if (p == currentPage)
+                {
+                    <span class="btn-custom btn-primary-custom btn-sm-custom" aria-current="page">@p</span>
+                }
+                else
+                {
+                    <a href="@BuildPageUrl(p)" class="btn-custom btn-outline-custom btn-sm-custom">@p</a>
+                }
+
+                prevPage = p;
+            }
+
+            @if (currentPage < totalPages)
+            {
+                <a href="@BuildPageUrl(currentPage + 1)" class="btn-custom btn-outline-custom btn-sm-custom">Sonraki</a>
+            }
+            else
+            {
+                <span class="btn-custom btn-outline-custom btn-sm-custom" style="opacity: 0.45; pointer-events: none;">Sonraki</span>
+            }
+        </nav>
+    }
+</div>

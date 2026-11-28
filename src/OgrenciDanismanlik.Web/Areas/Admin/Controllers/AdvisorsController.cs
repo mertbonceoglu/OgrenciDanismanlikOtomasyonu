@@ -1,71 +1,46 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using OgrenciDanismanlik.Web.Areas.Admin.Models;
 using OgrenciDanismanlik.Web.Data;
 using OgrenciDanismanlik.Web.Entities;
 
 namespace OgrenciDanismanlik.Web.Areas.Admin.Controllers;
 
+/// <summary>
+/// Bölüm Başkanı danışmanları yalnızca salt-okunur görüntüler;
+/// danışman ekleme/düzenleme/silme işlemleri okul web servisi üzerinden gelir.
+/// </summary>
 [Area("Admin")]
 [Authorize(Roles = nameof(UserRole.Admin))]
-public class AdvisorsController(AppDbContext db, IPasswordHasher<User> passwordHasher) : Controller
+public class AdvisorsController(AppDbContext db) : Controller
 {
     public async Task<IActionResult> Index()
     {
-        ViewBag.Departments = await db.Units
-            .Where(u => u.Type == UnitType.Department && u.IsActive)
-            .OrderBy(u => u.Name)
-            .ToListAsync();
-
         var advisors = await db.Advisors
             .Include(a => a.User)
             .Include(a => a.Department)
             .Include(a => a.Students)
-            .OrderBy(a => a.Department.Name).ThenBy(a => a.User.FullName)
+            .OrderBy(a => a.RegistryNumber)
+            .AsNoTracking()
             .ToListAsync();
 
-        return View(advisors);
-    }
-
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(string registryNumber, string title, string fullName, string email, int departmentId, string password)
-    {
-        if (string.IsNullOrWhiteSpace(registryNumber) || string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(password))
+        var rows = advisors.Select(a =>
         {
-            TempData["Error"] = "Sicil No, Ad Soyad ve Şifre zorunludur.";
-            return RedirectToAction(nameof(Index));
-        }
+            var act = a.Students.Where(s => s.Status == StudentStatus.Active).ToList();
+            return new AdvisorSummaryRow
+            {
+                AdvisorId = a.Id,
+                RegistryNumber = a.RegistryNumber,
+                DisplayName = a.DisplayName,
+                Email = a.User.Email,
+                PrimaryClassYear = act.GroupBy(s => s.ClassYear).OrderByDescending(g => g.Count()).Select(g => (int?)g.Key).FirstOrDefault(),
+                ActiveStudentCount = act.Count,
+                CanGraduateCount = act.Count(s => s.CanGraduate),
+                FormCompletedCount = act.Count(s => s.FormCompletedAt != null)
+            };
+        }).ToList();
 
-        var exists = await db.Users.AnyAsync(u => u.UserName == registryNumber.Trim());
-        if (exists)
-        {
-            TempData["Error"] = $"'{registryNumber}' sicil numarasına sahip bir kullanıcı zaten mevcut.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        var user = new User
-        {
-            UserName = registryNumber.Trim(),
-            FullName = fullName.Trim(),
-            Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),
-            Role = UserRole.Advisor,
-            IsActive = true
-        };
-        user.PasswordHash = passwordHasher.HashPassword(user, password);
-
-        var advisor = new OgrenciDanismanlik.Web.Entities.Advisor
-        {
-            User = user,
-            RegistryNumber = registryNumber.Trim(),
-            Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim(),
-            DepartmentId = departmentId
-        };
-
-        db.Advisors.Add(advisor);
-        await db.SaveChangesAsync();
-
-        TempData["Success"] = $"{advisor.DisplayName} sisteme başarıyla eklendi.";
-        return RedirectToAction(nameof(Index));
+        return View(rows);
     }
 }

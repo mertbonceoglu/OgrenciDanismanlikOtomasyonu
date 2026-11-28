@@ -16,6 +16,7 @@ public class StudentParent : BaseEntity
 
     public string? FullName { get; set; }
     public string? Phone { get; set; }
+    public ParentEmploymentStatus? EmploymentStatus { get; set; }
     public string? Occupation { get; set; }
     public bool? HasSocialSecurity { get; set; }
     public string? Workplace { get; set; }

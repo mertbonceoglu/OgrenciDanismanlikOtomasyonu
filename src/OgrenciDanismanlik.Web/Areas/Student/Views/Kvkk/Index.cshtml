@@ -1,29 +1,28 @@
+@using OgrenciDanismanlik.Web.Infrastructure
 @{
     ViewData["Title"] = "KVKK Aydınlatma ve Açık Rıza Onayı";
     Layout = "_Layout";
     var version = ViewData["KvkkVersion"] ?? "1.0";
+    var facultyName = User.GetFacultyName() ?? "Teknoloji Fakültesi";
 }
 
-<div style="max-width: 720px; margin: 40px auto;">
-    <div class="card-custom" style="padding: 36px;">
-        <div style="text-align: center; margin-bottom: 24px;">
-            <div style="font-size: 40px; margin-bottom: 12px;">⚖️</div>
-            <h1 style="font-size: 22px; font-weight: 800; color: #0f172a;">
-                Kişisel Verilerin Korunması Kanunu (KVKK)<br />
-                Aydınlatma Metni ve Açık Rıza Beyanı
+<div style="max-width: 720px; margin: 16px auto;">
+    <div class="card-custom" style="padding: 28px;">
+        <div style="border-bottom: 1px solid var(--border-light); padding-bottom: 14px; margin-bottom: 18px;">
+            <h1 style="font-size: 17px; font-weight: 700; color: var(--su-navy);">
+                6698 Sayılı Kişisel Verilerin Korunması Kanunu (KVKK) Aydınlatma Metni ve Açık Rıza Beyanı
             </h1>
-            <p style="color: var(--text-muted); font-size: 13px; margin-top: 6px;">
-                Metin Sürümü: @version • Teknoloji Fakültesi Dekanlığı
-            </p>
+            <div style="color: var(--text-muted); font-size: 12px; margin-top: 4px;">
+                Metin Sürümü: @version • Selçuk Üniversitesi @facultyName Dekanlığı
+            </div>
         </div>
 
-        <!-- Scrollable KVKK Text -->
-        <div style="height: 240px; overflow-y: auto; padding: 18px; background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); font-size: 13px; line-height: 1.6; color: #334155; margin-bottom: 24px;">
-            <p><strong>1. Veri Sorumlusu:</strong> Bu otomasyon sistemi kapsamında toplanan kişisel verileriniz, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca Üniversitemiz ve Teknoloji Fakültesi Dekanlığı tarafından veri sorumlusu sıfatıyla işlenmektedir.</p>
+        <div style="height: 230px; overflow-y: auto; padding: 16px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; line-height: 1.6; color: var(--text-main); margin-bottom: 20px;">
+            <p><strong>1. Veri Sorumlusu:</strong> Bu otomasyon sistemi kapsamında toplanan kişisel verileriniz, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca Selçuk Üniversitesi ve @facultyName Dekanlığı tarafından veri sorumlusu sıfatıyla işlenmektedir.</p>
             <br />
-            <p><strong>2. İşlenen Veriler ve Amaç:</strong> Öğrenci Bilgi Formu (TF-ÖİŞL-13) kapsamında dolduracağınız kimlik, iletişim, ailevi ve sosyoekonomik bilgiler; akademik danışmanınızın sizi tanıması, rehberlik hizmetlerinin etkin yürütülmesi, burs/yardım ve kariyer yönlendirmelerinin sağlıklı yapılabilmesi amacıyla işlenmektedir.</p>
+            <p><strong>2. İşlenen Veriler ve Amaç:</strong> Öğrenci Bilgi Formu kapsamında dolduracağınız kimlik, iletişim, ailevi ve sosyoekonomik bilgiler; akademik danışmanınızın sizi tanıması, rehberlik hizmetlerinin etkin yürütülmesi, burs/yardım ve kariyer yönlendirmelerinin sağlıklı yapılabilmesi amacıyla işlenmektedir.</p>
             <br />
-            <p><strong>3. Özel Nitelikli Kişisel Veriler:</strong> Formda yer alan sağlık, engel ve kronik hastalık bilgileri KVKK'nın 6. maddesi kapsamında "özel nitelikli kişisel veri" statüsündedir. Bu veriler yalnızca acil durum tedbirleri ve danışmanlık kolaylığı sağlamak amacıyla, yalnızca açık rızanız doğrultusunda işlenir.</p>
+            <p><strong>3. Özel Nitelikli Kişisel Veriler:</strong> Formda yer alan sağlık, engel ve kronik hastalık bilgileri KVKK'nın 6. maddesi kapsamında "özel nitelikli kişisel veri" statüsündedir. Bu veriler yalnızca acil durum tedbirleri ve danışmanlık kolaylığı sağlamak amacıyla, açık rızanız doğrultusunda işlenir.</p>
             <br />
             <p><strong>4. Veri Aktarımı ve Güvenlik:</strong> Bilgileriniz üçüncü şahıslara veya ticari kurumlara aktarılmaz; yalnızca yetkili akademik danışmanınız ve fakülte yönetimi tarafından gizlilik ilkelerine bağlı olarak görüntülenir.</p>
         </div>
@@ -31,25 +30,27 @@
         <form asp-action="Approve" method="post">
             @Html.AntiForgeryToken()
 
-            <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px;">
-                <label style="display: flex; align-items: flex-start; gap: 12px; font-size: 13px; cursor: pointer;">
-                    <input type="checkbox" name="approveDisclosure" value="true" required style="margin-top: 3px; width: 18px; height: 18px;" />
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
+                <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 13px; cursor: pointer;">
+                    <input type="checkbox" name="approveDisclosure" value="true" required style="margin-top: 3px; width: 16px; height: 16px;" />
                     <span>
                         Yukarıda yer alan <strong>KVKK Aydınlatma Metni'ni</strong> okudum, anladım ve kişisel verilerimin bu kapsamda işlenmesini kabul ediyorum.
                     </span>
                 </label>
 
-                <label style="display: flex; align-items: flex-start; gap: 12px; font-size: 13px; cursor: pointer;">
-                    <input type="checkbox" name="approveConsent" value="true" required style="margin-top: 3px; width: 18px; height: 18px;" />
+                <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 13px; cursor: pointer;">
+                    <input type="checkbox" name="approveConsent" value="true" required style="margin-top: 3px; width: 16px; height: 16px;" />
                     <span>
                         Formda yer alan sağlık ve özel durum (engel, kronik hastalık vb.) <strong>özel nitelikli kişisel verilerimin</strong> akademik danışmanım tarafından rehberlik ve destek amacıyla işlenmesine <strong>açık rıza veriyorum</strong>.
                     </span>
                 </label>
             </div>
 
-            <button type="submit" class="btn-custom btn-primary-custom" style="width: 100%; padding: 12px; font-size: 15px;">
-                Onayla ve Sisteme Devam Et →
-            </button>
+            <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn-custom btn-primary-custom">
+                    Onayla ve Sisteme Devam Et
+                </button>
+            </div>
         </form>
     </div>
 </div>

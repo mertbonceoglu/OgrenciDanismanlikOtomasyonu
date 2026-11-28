@@ -1,11 +1,17 @@
 @using System.Security.Claims
 @using OgrenciDanismanlik.Web.Entities
+@using OgrenciDanismanlik.Web.Infrastructure
+@using OgrenciDanismanlik.Web.Services
+@inject SystemSettingService SettingService
+@{
+    var activeSetting = await SettingService.GetOrCreateAsync();
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Öğrenci Danışmanlık Otomasyonu</title>
+    <title>@ViewData["Title"] - Selçuk Üniversitesi Öğrenci Danışmanlık Sistemi</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
@@ -14,108 +20,159 @@
     var role = User.FindFirstValue(ClaimTypes.Role);
     var fullName = User.Identity.Name ?? "Kullanıcı";
     var userInitials = string.Join("", fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0])).ToUpper();
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 
-    <div class="app-layout">
-        <!-- Sidebar Navigation -->
-        <aside class="app-sidebar no-print">
-            <div class="sidebar-header">
-                <div class="brand-badge">
-                    <div class="brand-icon">🎓</div>
+    string SideClass(string area, string controller) =>
+        string.Equals(currentArea, area, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+            ? "su-side-item active"
+            : "su-side-item";
+
+    var roleText = role == nameof(UserRole.Admin) ? "Bölüm Başkanı" : role == nameof(UserRole.Advisor) ? "Akademik Danışman" : "Öğrenci";
+    var facultyLabel = User.GetFacultyName() ?? "Teknoloji Fakültesi";
+
+    <!-- 1. Üst Kurumsal Lacivert Çubuk -->
+    <header class="su-header no-print">
+        <div class="su-header-inner">
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="su-brand">
+                <div class="su-crest">
+                    <img src="@Url.Content("~/images/selcuk_logo.png")" alt="Selçuk Üniversitesi" />
+                </div>
+                <div>
+                    <div class="su-brand-title">SELÇUK ÜNİVERSİTESİ</div>
+                    <div class="su-brand-sub">Öğrenci Danışmanlık Otomasyonu</div>
+                </div>
+            </a>
+
+            <div class="su-user-bar">
+                <div class="su-user-chip">
+                    <div class="su-user-avatar">@userInitials</div>
                     <div>
-                        <div class="brand-title">Danışmanlık Portalı</div>
-                        <div class="brand-subtitle">Teknoloji Fakültesi</div>
+                        <div style="font-weight: 600; line-height: 1.2;">@fullName</div>
+                        <span class="su-user-role">@roleText</span>
                     </div>
+                </div>
+
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="su-logout-btn" title="Oturumu Kapat">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        Çıkış
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. Fakülte Başlık Bandı (tf.selcuk.edu.tr Stili) -->
+    <section class="su-subbanner no-print">
+        <div class="su-subbanner-inner">
+            <div class="su-subbanner-left">
+                <div class="su-subbanner-title-row">
+                    <span class="su-subbanner-title">— @facultyLabel</span>
+                    <div class="su-subbanner-line"></div>
+                </div>
+                <div class="su-breadcrumb">
+                    Anasayfa / Bilgisayar Mühendisliği (@activeSetting.ActiveDepartmentCode) / @(ViewData["Title"] ?? "Anasayfa")
                 </div>
             </div>
 
-            <nav class="sidebar-nav">
+            <div class="su-term-pill">
+                <strong>@activeSetting.AcademicYear • @activeSetting.SemesterName</strong>
+                <span>@activeSetting.SemesterStartDate.ToString("dd.MM.yyyy") – @activeSetting.SemesterEndDate.ToString("dd.MM.yyyy")</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. İki Sütunlu Gövde: Sol Dikey Menü + Sağ İçerik -->
+    <div class="su-shell">
+        <aside class="su-sidebar no-print">
+            <div class="su-sidebar-head">Danışmanlık Menüsü</div>
+            <nav class="su-sidebar-nav">
                 @if (role == nameof(UserRole.Admin))
                 {
-                    <div class="nav-section-label">Yönetim Masası</div>
-                    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="nav-link-custom">
-                        <span class="nav-icon">📊</span> Genel Bakış & OBİS
+                    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="@SideClass("Admin", "Home")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        Bölüm Özeti
                     </a>
-                    <a asp-area="Admin" asp-controller="Units" asp-action="Index" class="nav-link-custom">
-                        <span class="nav-icon">🏛️</span> Birim Ağacı
+                    <a asp-area="Admin" asp-controller="Students" asp-action="Index" class="@SideClass("Admin", "Students")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        Öğrenci Listesi
                     </a>
-                    <a asp-area="Admin" asp-controller="Advisors" asp-action="Index" class="nav-link-custom">
-                        <span class="nav-icon">👨‍🏫</span> Danışman Yönetimi
+                    <a asp-area="Admin" asp-controller="Advisors" asp-action="Index" class="@SideClass("Admin", "Advisors")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+                        Bölüm Danışmanları
+                    </a>
+                    <a asp-area="Admin" asp-controller="Settings" asp-action="Index" class="@SideClass("Admin", "Settings")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        Asgari Ücret ve Dönem
                     </a>
                 }
                 else if (role == nameof(UserRole.Advisor))
                 {
-                    <div class="nav-section-label">Danışman İşlemleri</div>
-                    <a asp-area="Advisor" asp-controller="Home" asp-action="Index" class="nav-link-custom">
-                        <span class="nav-icon">👥</span> Öğrencilerim & Notlar
+                    <a asp-area="Advisor" asp-controller="Home" asp-action="Index" class="@SideClass("Advisor", "Home")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        Anasayfa
+                    </a>
+                    <a asp-area="Advisor" asp-controller="Students" asp-action="Index" class="@SideClass("Advisor", "Students")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        Danışmanlık Öğrencilerim
+                    </a>
+                    <a asp-area="Advisor" asp-controller="Meetings" asp-action="Index" class="@SideClass("Advisor", "Meetings")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        Görüşme Kayıtları
+                    </a>
+                    <a asp-area="Advisor" asp-controller="Announcements" asp-action="Index" class="@SideClass("Advisor", "Announcements")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        Genel Duyurular
                     </a>
                 }
                 else if (role == nameof(UserRole.Student))
                 {
-                    <div class="nav-section-label">Öğrenci Portalı</div>
-                    <a asp-area="Student" asp-controller="Home" asp-action="Index" class="nav-link-custom">
-                        <span class="nav-icon">🏠</span> Ana Sayfam
+                    <a asp-area="Student" asp-controller="Home" asp-action="Index" class="@SideClass("Student", "Home")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        Anasayfa
                     </a>
-                    <a asp-area="Student" asp-controller="Form" asp-action="Index" class="nav-link-custom">
-                        <span class="nav-icon">📝</span> Öğrenci Bilgi Formu
+                    <a asp-area="Student" asp-controller="Form" asp-action="Index" class="@SideClass("Student", "Form")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        Öğrenci Bilgi Formu
                     </a>
                 }
-
-                <div class="nav-section-label" style="margin-top: auto;">Hesap Ayarları</div>
-                <a asp-area="" asp-controller="Account" asp-action="ChangePassword" class="nav-link-custom">
-                    <span class="nav-icon">🔒</span> Şifre Değiştir
-                </a>
             </nav>
-
-            <div class="sidebar-footer">
-                <div class="user-snippet">
-                    <div class="user-avatar">@userInitials</div>
-                    <div class="user-info">
-                        <div class="user-name" title="@fullName">@fullName</div>
-                        <span class="user-role-badge">
-                            @(role == nameof(UserRole.Admin) ? "Yönetici" : role == nameof(UserRole.Advisor) ? "Danışman" : "Öğrenci")
-                        </span>
-                    </div>
-                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn-custom btn-outline-custom btn-sm-custom" title="Güvenli Çıkış" style="color: #cbd5e1; border-color: rgba(255,255,255,0.15); padding: 6px 10px;">
-                            🚪
-                        </button>
-                    </form>
-                </div>
-            </div>
         </aside>
 
-        <!-- Main Body -->
-        <main class="app-main">
-            <header class="app-topbar no-print">
-                <div class="topbar-title-wrap">
-                    <h1 class="page-title">@(ViewData["Title"] ?? "Öğrenci Danışmanlık Otomasyonu")</h1>
-                </div>
-                <div class="topbar-actions">
-                    <span class="badge-custom badge-neutral">Sistem Aktif</span>
-                </div>
-            </header>
-
-            <div class="content-body">
-                @if (TempData["Success"] != null)
-                {
-                    <div class="alert-custom alert-success-custom no-print">
-                        <span>✅</span>
-                        <div>@TempData["Success"]</div>
-                    </div>
-                }
-                @if (TempData["Error"] != null)
-                {
-                    <div class="alert-custom alert-error-custom no-print">
-                        <span>⚠️</span>
-                        <div>@TempData["Error"]</div>
-                    </div>
-                }
-
-                @RenderBody()
+        <main class="su-main-content">
+            <div class="su-page-heading no-print">
+                <h1>@(ViewData["Title"] ?? "Anasayfa")</h1>
             </div>
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert-custom alert-success-custom no-print">
+                    <strong>Bilgi:</strong>
+                    <div>@TempData["Success"]</div>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert-custom alert-error-custom no-print">
+                    <strong>Uyarı:</strong>
+                    <div>@TempData["Error"]</div>
+                </div>
+            }
+
+            @RenderBody()
         </main>
     </div>
+
+    <footer class="su-footer no-print">
+        Selçuk Üniversitesi • @facultyLabel • Öğrenci Danışmanlık Otomasyonu • @activeSetting.AcademicYear @activeSetting.SemesterName
+    </footer>
 }
 else
 {

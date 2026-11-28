@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using OgrenciDanismanlik.Web.Infrastructure;
+using OgrenciDanismanlik.Web.Entities;
 using OgrenciDanismanlik.Web.Models;
 using OgrenciDanismanlik.Web.Services;
 
 namespace OgrenciDanismanlik.Web.Controllers;
 
-/// <summary>Giriş, çıkış ve şifre değiştirme sayfaları.</summary>
-public class AccountController(AuthService authService) : Controller
+/// <summary>Giriş ve çıkış işlemleri. Şifre doğrulama bağımsız web servisinden yapılır; kayıt veya şifre değiştirme yoktur.</summary>
+public class AccountController(AuthService authService, ILogger<AccountController> logger) : Controller
 {
     [HttpGet]
     public IActionResult Login(string? returnUrl = null)
@@ -24,22 +24,31 @@ public class AccountController(AuthService authService) : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var user = await authService.ValidateCredentialsAsync(model.UserName, model.Password);
-        if (user is null)
+        User? user;
+        try
         {
-            ModelState.AddModelError("", "Kullanıcı adı veya şifre hatalı.");
+            user = await authService.ValidateCredentialsAsync(model.Email, model.Password);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Okul kimlik doğrulama web servisine ulaşılamadı.");
+            ModelState.AddModelError("", "Okul kimlik doğrulama web servisine bağlanılamadı. Lütfen servisin çalıştığından emin olun.");
             return View(model);
         }
+
+        if (user is null)
+        {
+            ModelState.AddModelError("", "Kurumsal e-posta adresi veya şifre hatalı.");
+            return View(model);
+        }
+
         if (!user.IsActive)
         {
-            ModelState.AddModelError("", "Hesabınız pasif durumdadır. Lütfen bölüm sekreterliği ile iletişime geçin.");
+            ModelState.AddModelError("", "Hesabınız pasif durumdadır. Lütfen öğrenci işleri ile iletişime geçin.");
             return View(model);
         }
 
         await authService.SignInAsync(user);
-
-        if (user.MustChangePassword)
-            return RedirectToAction(nameof(ChangePassword));
 
         if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return Redirect(model.ReturnUrl);
@@ -53,26 +62,6 @@ public class AccountController(AuthService authService) : Controller
     {
         await authService.SignOutAsync();
         return RedirectToAction(nameof(Login));
-    }
-
-    [HttpGet, Authorize]
-    public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
-
-    [HttpPost, ValidateAntiForgeryToken, Authorize]
-    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
-    {
-        if (!ModelState.IsValid)
-            return View(model);
-
-        var success = await authService.ChangePasswordAsync(User.GetUserId(), model.CurrentPassword, model.NewPassword);
-        if (!success)
-        {
-            ModelState.AddModelError(nameof(model.CurrentPassword), "Mevcut şifre hatalı.");
-            return View(model);
-        }
-
-        TempData["Success"] = "Şifreniz başarıyla değiştirildi.";
-        return RedirectToHome();
     }
 
     [HttpGet]

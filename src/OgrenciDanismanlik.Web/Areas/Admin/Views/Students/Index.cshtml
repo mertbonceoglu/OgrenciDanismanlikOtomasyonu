@@ -1,0 +1,137 @@
+@model List<OgrenciDanismanlik.Web.Services.StudentWithEvaluation>
+@using OgrenciDanismanlik.Web.Entities
+@using OgrenciDanismanlik.Web.Infrastructure
+@{
+    ViewData["Title"] = "Öğrenci Listesi";
+    Layout = "_Layout";
+    ViewBag.FilterActionUrl = Url.Action("Index", "Students", new { area = "Admin" });
+    ViewBag.ExportActionUrl = Url.Action("ExportExcel", "Students", new { area = "Admin" });
+}
+
+<partial name="_DynamicStudentFilterPanel" />
+
+<div class="card-custom">
+    <div class="card-header-custom">
+        <div>
+            <h2 class="card-title-custom">Kayıtlı Öğrenciler (@(ViewBag.TotalCount ?? Model.Count))</h2>
+            <div style="font-size: 12px; color: var(--text-muted);">
+                Bölüm Başkanı öğrencilerin bilgi formlarını ve burs ihtiyaç puanlarını salt-okunur görüntüler.
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive-custom">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Öğrenci No</th>
+                    <th>Adı Soyadı</th>
+                    <th>Sınıf</th>
+                    <th>Danışman</th>
+                    <th>GANO</th>
+                    <th>Burs Puanı</th>
+                    <th>Özel / Burs Durumu</th>
+                    <th>Form</th>
+                    <th>Durum</th>
+                    <th style="text-align: right;">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 28px;">
+                            Seçilen filtrelere uygun öğrenci kaydı bulunamadı.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        var s = item.Student;
+                        var ev = item.Evaluation;
+                        bool hasOtherGrant = (s.FamilyInfo?.ReceivesOtherScholarship ?? false) || s.OtherScholarships.Any();
+                        <tr>
+                            <td><strong>@s.StudentNumber</strong></td>
+                            <td>
+                                <strong>@s.FullName</strong>
+                                @if (!string.IsNullOrWhiteSpace(s.FamilyInfo?.FamilyCity))
+                                {
+                                    <div style="font-size: 11px; color: var(--text-muted);">Aile İli: @s.FamilyInfo.FamilyCity • @(s.PersonalInfo?.BloodType?.GetDisplayName() ?? "-")</div>
+                                }
+                            </td>
+                            <td>@s.ClassYear. Sınıf <span style="color: var(--text-muted); font-size: 11px;">(@(s.EducationType == EducationType.Evening ? "İ.Ö" : "N.Ö"))</span></td>
+                            <td style="font-size: 12px;">@(s.CurrentAdvisor?.DisplayName ?? "Atanmamış")</td>
+                            <td>@(s.Gpa.HasValue ? s.Gpa.Value.ToString("0.00") : "-")</td>
+                            <td>
+                                @if (ev.HasData)
+                                {
+                                    <span class="badge-custom @(ev.TotalScore >= 70 ? "badge-danger" : ev.TotalScore >= 45 ? "badge-warning" : "badge-neutral")">
+                                        @ev.TotalScore / 100
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span style="color: var(--text-muted);">-</span>
+                                }
+                            </td>
+                            <td style="font-size: 11px;">
+                                @if (s.HealthInfo?.HasDisability == true)
+                                {
+                                    <span class="badge-custom badge-info">Resmi Engel %@s.HealthInfo.DisabilityPercentage</span>
+                                }
+                                @if (s.HealthInfo?.HasNonReportedIssue == true)
+                                {
+                                    <span class="badge-custom badge-warning">Raporsuz Durum</span>
+                                }
+                                @if (s.HealthInfo?.IsMartyrOrVeteranChild == true)
+                                {
+                                    <span class="badge-custom badge-danger">Şehit/Gazi</span>
+                                }
+                                @if (hasOtherGrant)
+                                {
+                                    <span class="badge-custom badge-neutral">Diğer Burs</span>
+                                }
+                            </td>
+                            <td>
+                                @if (s.FormCompletedAt.HasValue)
+                                {
+                                    <span class="badge-custom badge-success">Onaylı</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-custom badge-warning">Bekliyor</span>
+                                }
+                            </td>
+                            <td>
+                                @if (s.CanGraduate)
+                                {
+                                    <span class="badge-custom badge-info">Mezun Olabilir</span>
+                                }
+                                else if (s.Status == StudentStatus.Active)
+                                {
+                                    <span class="badge-custom badge-success">Aktif</span>
+                                }
+                                else if (s.Status == StudentStatus.Graduated)
+                                {
+                                    <span class="badge-custom badge-neutral">Mezun</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-custom badge-danger">Pasif</span>
+                                }
+                            </td>
+                            <td style="text-align: right; white-space: nowrap;">
+                                <a asp-action="Detail" asp-route-id="@s.Id" class="btn-custom btn-primary-custom btn-sm-custom">
+                                    Dosya
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" />
+</div>

@@ -1,0 +1,104 @@
+@model OgrenciDanismanlik.Web.Entities.Student
+@using OgrenciDanismanlik.Web.Entities
+@using OgrenciDanismanlik.Web.Services
+@{
+    ViewData["Title"] = $"Öğrenci Dosyası • {Model.FullName} ({Model.StudentNumber})";
+    Layout = "_Layout";
+    var evaluation = ViewBag.Evaluation as ScholarshipEvaluationResult ?? new ScholarshipEvaluationResult();
+    int initialTab = ViewBag.InitialTab ?? 1;
+}
+
+<div class="no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+    <a asp-area="Admin" asp-controller="Students" asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">
+        &larr; Öğrenci Listesine Dön
+    </a>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a asp-area="Admin" asp-controller="Students" asp-action="DownloadFormPdf" asp-route-id="@Model.Id" class="btn-custom btn-primary-custom btn-sm-custom">
+            Resmi Bilgi Formu PDF İndir (TF-ÖİŞL-13)
+        </a>
+        <button type="button" onclick="printAdminStudentForm()" class="btn-custom btn-outline-custom btn-sm-custom">
+            Yazdır
+        </button>
+    </div>
+</div>
+
+<partial name="_StudentHeaderCard" model="Model" />
+
+<div class="wizard-nav no-print">
+    <button type="button" class="wizard-tab-btn @(initialTab == 1 ? "active" : "")" onclick="switchAdminDetailTab(1)" id="adtab-btn-1">
+        Öğrenci Bilgi Formu
+    </button>
+    <button type="button" class="wizard-tab-btn @(initialTab == 2 ? "active" : "")" onclick="switchAdminDetailTab(2)" id="adtab-btn-2">
+        Burs Puanı ve Kriter Detayı @(evaluation.HasData ? $"({evaluation.TotalScore}/100)" : "")
+    </button>
+    <button type="button" class="wizard-tab-btn @(initialTab == 3 ? "active" : "")" onclick="switchAdminDetailTab(3)" id="adtab-btn-3">
+        Danışmanlık Geçmişi (@Model.AdvisorAssignments.Count)
+    </button>
+</div>
+
+<!-- SEKME 1: Öğrenci Bilgi Formu -->
+<div id="adtab-content-1" style="@(initialTab == 1 ? "" : "display: none;")">
+    <partial name="_StudentFormContent" model="Model" />
+</div>
+
+<!-- SEKME 2: Burs Değerlendirmesi -->
+<div id="adtab-content-2" class="no-print" style="@(initialTab == 2 ? "" : "display: none;")">
+    <partial name="_StudentScholarshipCard" model="evaluation" />
+</div>
+
+<!-- SEKME 3: Danışmanlık Geçmişi -->
+<div id="adtab-content-3" class="no-print" style="@(initialTab == 3 ? "" : "display: none;")">
+    <div class="card-custom" style="border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);">
+        <div class="table-responsive-custom">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Danışman Öğretim Elemanı</th>
+                        <th>Atama Başlangıç Tarihi</th>
+                        <th>Bitiş Tarihi</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var assignment in Model.AdvisorAssignments.OrderByDescending(a => a.StartDate))
+                    {
+                        <tr>
+                            <td><strong>@assignment.Advisor.DisplayName</strong></td>
+                            <td>@assignment.StartDate.ToString("dd.MM.yyyy")</td>
+                            <td>@(assignment.EndDate.HasValue ? assignment.EndDate.Value.ToString("dd.MM.yyyy") : "-")</td>
+                            <td>
+                                @if (!assignment.EndDate.HasValue)
+                                {
+                                    <span class="badge-custom badge-success">Mevcut Danışman</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-custom badge-neutral">Önceki Dönem</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchAdminDetailTab(idx) {
+        for (let i = 1; i <= 3; i++) {
+            const btn = document.getElementById('adtab-btn-' + i);
+            const content = document.getElementById('adtab-content-' + i);
+            if (btn && content) {
+                btn.classList.toggle('active', i === idx);
+                content.style.display = i === idx ? 'block' : 'none';
+            }
+        }
+    }
+
+    function printAdminStudentForm() {
+        switchAdminDetailTab(1);
+        window.print();
+    }
+</script>

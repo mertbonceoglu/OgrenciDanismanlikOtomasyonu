@@ -1,102 +1,87 @@
 @model LoginViewModel
 @{
-    ViewData["Title"] = "Giriş Yap";
+    ViewData["Title"] = "Sisteme Giriş";
     Layout = "_Layout";
 }
 
-<div style="min-height: 100vh; display: flex; align-items: stretch; background: #0f172a; color: #fff;">
-    <!-- Left Hero Brand Column -->
-    <div style="flex: 1.1; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 48px; background: radial-gradient(circle at 20% 30%, #312e81 0%, #0f172a 70%); overflow: hidden;">
-        <div style="position: relative; z-index: 2;">
-            <div style="display: inline-flex; align-items: center; gap: 12px; background: rgba(255, 255, 255, 0.08); padding: 8px 16px; border-radius: var(--radius-full); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.1);">
-                <span style="font-size: 20px;">🎓</span>
-                <span style="font-weight: 700; font-size: 13px; letter-spacing: 0.5px; text-transform: uppercase; color: #cbd5e1;">Teknoloji Fakültesi</span>
+<div class="su-login-bg">
+    <div class="su-login-card">
+        <div class="su-login-top-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="7" r="4" />
+                <path d="M5.5 21a6.5 6.5 0 0 1 13 0" />
+                <polyline points="10 14 12 17 14 14" />
+            </svg>
+        </div>
+
+        <div style="margin-bottom: 4px;">
+            <svg width="52" height="52" viewBox="0 0 64 64" fill="none" style="margin: 0 auto 4px; display: block;">
+                <circle cx="32" cy="32" r="26" fill="#facc15" stroke="#374151" stroke-width="1.5" />
+                <path d="M32 12 L22 24 L14 20 L18 34 L12 44 L24 42 L26 50 L38 50 L40 42 L52 44 L46 34 L50 20 L42 24 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.5" stroke-linejoin="round" />
+                <circle cx="27" cy="20" r="1.5" fill="#1f2937" />
+                <circle cx="37" cy="20" r="1.5" fill="#1f2937" />
+            </svg>
+            <div class="su-login-uni-title">
+                SELÇUK<br />ÜNİVERSİTESİ
             </div>
-            <h1 style="font-size: 38px; font-weight: 800; line-height: 1.2; margin-top: 24px; color: #ffffff;">
-                Öğrenci Danışmanlık<br />
-                <span style="background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-                    Otomasyon Sistemi
-                </span>
-            </h1>
-            <p style="margin-top: 16px; font-size: 16px; color: #94a3b8; max-width: 480px; line-height: 1.6;">
-                Danışman öğretim elemanları ile öğrencileri tek bir çatı altında buluşturan, öğrenci bilgi formu (TF-ÖİŞL-13) ve OBİS entegrasyonlu takip platformu.
-            </p>
+            <div style="font-size: 11px; color: #6b7280; margin-top: 5px; font-weight: 600; letter-spacing: 0.4px;">
+                TEKNOLOJİ FAKÜLTESİ • BİLGİSAYAR MÜHENDİSLİĞİ
+            </div>
         </div>
 
-        <!-- Hero Illustration -->
-        <div style="position: relative; z-index: 2; margin: 32px 0; text-align: center;">
-            <img src="~/images/login_hero.jpg" alt="Danışmanlık Otomasyonu" 
-                 style="max-width: 380px; width: 100%; border-radius: var(--radius-xl); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.15); transition: transform 0.3s ease;" 
-                 onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'" />
-        </div>
+        <div class="su-login-subtitle">Öğrenci Danışmanlık Sistemi (OBİS / Tek Şifre Girişi)</div>
 
-        <div style="position: relative; z-index: 2; font-size: 13px; color: #64748b; display: flex; justify-content: space-between; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 20px;">
-            <span>Teknoloji Fakültesi Dekanlığı</span>
-            <span>v1.0 • .NET 10 & MSSQL</span>
-        </div>
-    </div>
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState[""]?.Errors.Count > 0)
+        {
+            <div class="alert-custom alert-error-custom" style="text-align: left; padding: 8px 12px; font-size: 12px;">
+                <div>
+                    @foreach (var error in ViewData.ModelState[""]!.Errors)
+                    {
+                        <div>@error.ErrorMessage</div>
+                    }
+                </div>
+            </div>
+        }
 
-    <!-- Right Login Form Column -->
-    <div style="flex: 0.9; display: flex; align-items: center; justify-content: center; padding: 48px; background: #ffffff; color: var(--text-main);">
-        <div style="width: 100%; max-width: 440px;">
-            <div style="margin-bottom: 32px;">
-                <h2 style="font-size: 26px; font-weight: 800; color: #0f172a;">Giriş Yapın</h2>
-                <p style="font-size: 14px; color: var(--text-muted); margin-top: 6px;">
-                    Hesabınıza erişmek için kullanıcı bilgilerinizi giriniz.
-                </p>
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div style="text-align: left;">
+                <input asp-for="Email" type="email" class="su-login-input" id="inputEmail" placeholder="Kurumsal E-posta (@@selcuk.edu.tr / @@ogr.selcuk.edu.tr)" autofocus />
+                <span asp-validation-for="Email" style="color: #922018; font-size: 11px; display: block; margin-top: -8px; margin-bottom: 8px;"></span>
+
+                <input asp-for="Password" class="su-login-input" id="inputPassword" placeholder="Okul Şifresi" />
+                <span asp-validation-for="Password" style="color: #922018; font-size: 11px; display: block; margin-top: -8px; margin-bottom: 8px;"></span>
             </div>
 
-            @if (!ViewData.ModelState.IsValid && ViewData.ModelState[""]?.Errors.Count > 0)
-            {
-                <div class="alert-custom alert-error-custom" style="margin-bottom: 24px;">
-                    <span>⚠️</span>
-                    <div>
-                        @foreach (var error in ViewData.ModelState[""]!.Errors)
-                        {
-                            <div>@error.ErrorMessage</div>
-                        }
-                    </div>
-                </div>
-            }
+            <button type="submit" class="su-login-btn">GİRİŞ</button>
+        </form>
 
-            <form asp-action="Login" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" asp-for="ReturnUrl" />
+        <div style="font-size: 11px; color: #64748b; margin-top: 12px; line-height: 1.4;">
+            Kurumsal e-posta ve şifre okul kimlik doğrulama servisi (SSO) üzerinden doğrulanır; yetki rolü otomasyon veritabanından belirlenir.
+        </div>
 
-                <div class="form-group-custom">
-                    <label asp-for="UserName" class="form-label-custom">Kullanıcı Adı / Sicil No / Öğrenci No</label>
-                    <input asp-for="UserName" class="form-control-custom" id="inputUsername" placeholder="Örn: admin, 10001, 250101001" autofocus />
-                    <span asp-validation-for="UserName" style="color: var(--accent-rose); font-size: 12px; margin-top: 4px; display: block;"></span>
-                </div>
+        <!-- Açılır Test Hesapları Alanı -->
+        <div style="border-top: 1px solid #d5d9e0; margin-top: 16px; padding-top: 12px;">
+            <button type="button" onclick="var el=document.getElementById('demoBox'); el.style.display = el.style.display === 'none' ? 'block' : 'none';"
+                    style="background: none; border: none; color: #6b7280; font-size: 11px; cursor: pointer; text-decoration: underline;">
+                Test Hesaplarını Göster
+            </button>
 
-                <div class="form-group-custom">
-                    <label asp-for="Password" class="form-label-custom">Şifre</label>
-                    <input asp-for="Password" class="form-control-custom" id="inputPassword" placeholder="••••••••" />
-                    <span asp-validation-for="Password" style="color: var(--accent-rose); font-size: 12px; margin-top: 4px; display: block;"></span>
-                </div>
-
-                <button type="submit" class="btn-custom btn-primary-custom" style="width: 100%; padding: 12px; font-size: 15px; margin-top: 8px;">
-                    Sisteme Giriş Yap →
-                </button>
-            </form>
-
-            <!-- Quick Demo Credentials Box -->
-            <div style="margin-top: 36px; padding: 18px; border-radius: var(--radius-lg); background: #f8fafc; border: 1px dashed #cbd5e1;">
-                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #475569; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
-                    <span>⚡ Hızlı Test Hesapları (Tıkla ve Doldur)</span>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <button type="button" class="btn-custom btn-outline-custom btn-sm-custom" style="justify-content: space-between; text-align: left; background: #fff;" onclick="fillLogin('admin', 'Admin123!')">
-                        <span><strong>Yönetici:</strong> admin</span>
-                        <span style="color: #64748b; font-size: 11px;">Admin123!</span>
+            <div id="demoBox" style="display: none; margin-top: 10px; text-align: left;">
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <button type="button" class="btn-custom btn-outline-custom btn-sm-custom" style="justify-content: space-between; font-size: 11px;" onclick="fillLogin('250101001@ogr.selcuk.edu.tr', 'Ogrenci123!')">
+                        <span>Öğrenci (Elif Yıldız)</span>
+                        <span style="color: #6b7280;">250101001@@ogr.selcuk.edu.tr</span>
                     </button>
-                    <button type="button" class="btn-custom btn-outline-custom btn-sm-custom" style="justify-content: space-between; text-align: left; background: #fff;" onclick="fillLogin('10001', 'Danisman123!')">
-                        <span><strong>Danışman:</strong> 10001 (Dr. Ali Yılmaz)</span>
-                        <span style="color: #64748b; font-size: 11px;">Danisman123!</span>
+                    <button type="button" class="btn-custom btn-outline-custom btn-sm-custom" style="justify-content: space-between; font-size: 11px;" onclick="fillLogin('ali.yilmaz@selcuk.edu.tr', 'Danisman123!')">
+                        <span>Danışman (Dr. Ali Yılmaz)</span>
+                        <span style="color: #6b7280;">ali.yilmaz@@selcuk.edu.tr</span>
                     </button>
-                    <button type="button" class="btn-custom btn-outline-custom btn-sm-custom" style="justify-content: space-between; text-align: left; background: #fff;" onclick="fillLogin('250101001', '10000000146')">
-                        <span><strong>Öğrenci:</strong> 250101001 (Elif Yıldız)</span>
-                        <span style="color: #64748b; font-size: 11px;">TC Kimlik No</span>
+                    <button type="button" class="btn-custom btn-outline-custom btn-sm-custom" style="justify-content: space-between; font-size: 11px;" onclick="fillLogin('kemal.ozkan@selcuk.edu.tr', 'Admin123!')">
+                        <span>Bölüm Başkanı (Prof. Dr. Kemal Özkan)</span>
+                        <span style="color: #6b7280;">kemal.ozkan@@selcuk.edu.tr</span>
                     </button>
                 </div>
             </div>
@@ -105,8 +90,8 @@
 </div>
 
 <script>
-    function fillLogin(user, pass) {
-        document.getElementById('inputUsername').value = user;
+    function fillLogin(email, pass) {
+        document.getElementById('inputEmail').value = email;
         document.getElementById('inputPassword').value = pass;
     }
 </script>

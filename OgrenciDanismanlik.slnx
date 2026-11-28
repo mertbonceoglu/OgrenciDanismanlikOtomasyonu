@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/OgrenciDanismanlik.Web/OgrenciDanismanlik.Web.csproj" />
+    <Project Path="src/OgrenciDanismanlik.MockObisApi/OgrenciDanismanlik.MockObisApi.csproj" />
   </Folder>
 </Solution>

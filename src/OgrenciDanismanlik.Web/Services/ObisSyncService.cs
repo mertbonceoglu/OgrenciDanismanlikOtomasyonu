@@ -1,5 +1,5 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using OgrenciDanismanlik.Web.Data;
 using OgrenciDanismanlik.Web.Entities;
 using OgrenciDanismanlik.Web.Integrations.Obis;
@@ -7,26 +7,19 @@ using OgrenciDanismanlik.Web.Integrations.Obis;
 namespace OgrenciDanismanlik.Web.Services;
 
 /// <summary>
-/// OBİS ile yerel veritabanını eşitler. Akış:
-///  1) Sistemdeki her aktif danışman için OBİS'ten öğrenci listesi çekilir.
-///     - Yeni öğrenci varsa kullanıcı hesabı ile birlikte oluşturulur.
-///     - Var olan öğrencinin OBİS bilgileri (ad, bölüm, GANO...) güncellenir.
-///     - Danışmanı değiştiyse eski atama kapatılır, yenisi açılır (notlar öğrenciye bağlı olduğu için kaybolmaz).
-///  2) Veritabanında aktif olup hiçbir danışmanın listesinde çıkmayan öğrenciler tek tek sorgulanır:
-///     - OBİS'te yoksa veya aktif değilse öğrenci pasife alınır (SİLİNMEZ, notlar korunur).
-///     - Aktif ama danışmanı sistemde kayıtlı değilse danışman ataması kaldırılır.
-/// Hem arka plan servisi (otomatik) hem de yönetici panelindeki "Şimdi Senkronize Et" butonu bu sınıfı kullanır.
+/// Bağımsız Okul/OBİS Web Servisleri ile yerel veritabanını eşitler:
+///  1) 2. Web Servisi (6 haneli bölüm kodu) ile bölümdeki danışmanlar çekilir.
+///  2) 1. Web Servisi (4-5 haneli sicil no) ile her danışmanın öğrencileri çekilir.
+///  3) Listelerde çıkmayan aktif öğrenciler tekil sorguyla kontrol edilir; mezun/pasif olanlar arşive alınır.
 /// </summary>
 public class ObisSyncService(
     AppDbContext db,
     IObisClient obis,
-    IPasswordHasher<User> passwordHasher,
+    IOptions<ObisOptions> obisOptions,
     ILogger<ObisSyncService> logger)
 {
-    // Otomatik ve elle başlatılan senkronizasyon aynı anda çalışmasın diye.
     private static readonly SemaphoreSlim Lock = new(1, 1);
 
-    /// <summary>Senkronizasyonu çalıştırır. Zaten çalışan bir senkronizasyon varsa null döner.</summary>
     public async Task<ObisSyncLog?> SyncAllAsync(string triggeredBy, CancellationToken ct = default)
     {
         if (!await Lock.WaitAsync(0, ct))
@@ -40,10 +33,10 @@ public class ObisSyncService(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "OBİS senkronizasyonu başarısız oldu.");
+            logger.LogError(ex, "OBİS web servisi senkronizasyonu başarısız oldu.");
             log.IsSuccess = false;
             log.ErrorMessage = ex.Message;
-            db.ChangeTracker.Clear(); // Yarım kalan değişiklikleri kaydetme.
+            db.ChangeTracker.Clear();
         }
         finally
         {
@@ -56,24 +49,124 @@ public class ObisSyncService(
         return log;
     }
 
+    public async Task<bool> SyncSingleStudentAsync(string studentNumber, CancellationToken ct = default)
+    {
+        var source = await obis.GetStudentAsync(studentNumber, ct);
+        if (source is null)
+            return false;
+
+        var department = await db.Units.FirstOrDefaultAsync(u => u.Type == UnitType.Department && u.Code == source.DepartmentCode, ct);
+        if (department is null)
+            return false;
+
+        Advisor? advisor = null;
+        if (!string.IsNullOrWhiteSpace(source.AdvisorRegistryNumber))
+        {
+            advisor = await db.Advisors
+                .Include(a => a.User)
+                .FirstOrDefaultAsync(a => a.RegistryNumber == source.AdvisorRegistryNumber, ct);
+        }
+
+        var students = await db.Students
+            .Include(s => s.User)
+            .Where(s => s.StudentNumber == studentNumber)
+            .ToDictionaryAsync(s => s.StudentNumber, ct);
+
+        var departments = new Dictionary<string, Unit> { [department.Code!] = department };
+        await UpsertStudentAsync(source, advisor, students, departments, new ObisSyncLog(), ct);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     private async Task RunAsync(ObisSyncLog log, CancellationToken ct)
     {
         var departments = await db.Units
-            .Where(u => u.Type == UnitType.Department && u.Code != null)
+            .Where(u => u.Type == UnitType.Department && u.Code != null && u.IsActive)
             .ToDictionaryAsync(u => u.Code!, ct);
 
-        var advisors = await db.Advisors
-            .Where(a => a.User.IsActive)
-            .ToListAsync(ct);
+        // 1) Bölüm kodlarına göre 2. Web Servisinden danışmanları çek
+        var existingAdvisors = await db.Advisors
+            .Include(a => a.User)
+            .ToDictionaryAsync(a => a.RegistryNumber, ct);
+
+        var seenAdvisorRegistries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var deptCodes = obisOptions.Value.DepartmentCodes.Length > 0
+            ? obisOptions.Value.DepartmentCodes
+            : [.. departments.Keys];
+
+        foreach (var deptCode in deptCodes)
+        {
+            if (!departments.TryGetValue(deptCode, out var dept))
+                continue;
+
+            var obisAdvisors = await obis.GetAdvisorsByDepartmentAsync(deptCode, ct);
+            foreach (var srcAdv in obisAdvisors)
+            {
+                seenAdvisorRegistries.Add(srcAdv.RegistryNumber);
+                var advEmail = (!string.IsNullOrWhiteSpace(srcAdv.Email)
+                    ? srcAdv.Email
+                    : $"{srcAdv.RegistryNumber}@selcuk.edu.tr").Trim().ToLowerInvariant();
+
+                if (!existingAdvisors.TryGetValue(srcAdv.RegistryNumber, out var adv))
+                {
+                    var advUser = await db.Users.FirstOrDefaultAsync(
+                        u => u.Email == advEmail || u.UserName == advEmail || u.UserName == srcAdv.RegistryNumber, ct);
+                    if (advUser is null)
+                    {
+                        advUser = new User
+                        {
+                            UserName = advEmail,
+                            FullName = srcAdv.FullName,
+                            Email = advEmail,
+                            Role = UserRole.Advisor,
+                            IsActive = srcAdv.IsActive
+                        };
+                    }
+                    else
+                    {
+                        // Mevcut kullanıcının uygulama içi rolü (ör. Admin) OBİS eşitlemesiyle ezilmez.
+                        advUser.UserName = advEmail;
+                        advUser.Email = advEmail;
+                        advUser.FullName = srcAdv.FullName;
+                        advUser.IsActive = srcAdv.IsActive;
+                    }
+
+                    adv = new Advisor
+                    {
+                        User = advUser,
+                        RegistryNumber = srcAdv.RegistryNumber,
+                        Title = srcAdv.Title,
+                        Department = dept
+                    };
+                    existingAdvisors[srcAdv.RegistryNumber] = adv;
+                    db.Advisors.Add(adv);
+                }
+                else
+                {
+                    adv.Title = srcAdv.Title;
+                    adv.Department = dept;
+                    adv.User.UserName = advEmail;
+                    adv.User.FullName = srcAdv.FullName;
+                    adv.User.Email = advEmail;
+                    adv.User.IsActive = srcAdv.IsActive;
+                }
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        var activeAdvisors = existingAdvisors.Values
+            .Where(a => a.User.IsActive && seenAdvisorRegistries.Contains(a.RegistryNumber))
+            .ToList();
 
         var students = await db.Students
             .Include(s => s.User)
             .ToDictionaryAsync(s => s.StudentNumber, ct);
 
-        var seenStudentNumbers = new HashSet<string>();
+        var seenStudentNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // 1) Danışman listeleri
-        foreach (var advisor in advisors)
+        // 2) Her danışmanın sicil numarasıyla 1. Web Servisinden öğrencilerini çek
+        foreach (var advisor in activeAdvisors)
         {
             var obisStudents = await obis.GetStudentsByAdvisorAsync(advisor.RegistryNumber, ct);
             foreach (var obisStudent in obisStudents)
@@ -83,7 +176,7 @@ public class ObisSyncService(
             }
         }
 
-        // 2) Listelerde çıkmayan aktif öğrenciler
+        // 3) Listelerde çıkmayan aktif öğrenciler
         var missingStudents = students.Values
             .Where(s => s.Status == StudentStatus.Active && !seenStudentNumbers.Contains(s.StudentNumber))
             .ToList();
@@ -98,7 +191,6 @@ public class ObisSyncService(
             }
             else
             {
-                // Öğrenci aktif fakat danışmanı bu sistemde kayıtlı değil.
                 await UpsertStudentAsync(obisStudent, null, students, departments, log, ct);
             }
         }
@@ -121,9 +213,24 @@ public class ObisSyncService(
             return;
         }
 
+        var (firstName, lastName) = source.SplitName();
+        var studentEmail = $"{source.StudentNumber.Trim()}@ogr.selcuk.edu.tr".ToLowerInvariant();
+
         if (!students.TryGetValue(source.StudentNumber, out var student))
         {
-            student = CreateStudent(source);
+            var user = new User
+            {
+                UserName = studentEmail,
+                Email = studentEmail,
+                FullName = source.FullName,
+                Role = UserRole.Student,
+                IsActive = source.IsActive
+            };
+            student = new Student
+            {
+                StudentNumber = source.StudentNumber,
+                User = user
+            };
             students[source.StudentNumber] = student;
             db.Students.Add(student);
             log.CreatedCount++;
@@ -133,43 +240,38 @@ public class ObisSyncService(
             log.UpdatedCount++;
         }
 
-        // OBİS'ten gelen bilgileri her seferinde güncelle.
-        student.FirstName = source.FirstName;
-        student.LastName = source.LastName;
-        student.NationalId = source.NationalId;
+        student.FirstName = firstName;
+        student.LastName = lastName;
         student.Department = department;
         student.EducationType = (EducationType)source.EducationType;
         student.ClassYear = source.ClassYear;
         student.Gpa = source.Gpa;
-        student.Status = StudentStatus.Active;
+        student.CanGraduate = source.CanGraduate || string.Equals(source.AcademicStatus, "Mezun Olabilir", StringComparison.OrdinalIgnoreCase);
+        student.Status = ParseStatus(source.AcademicStatus);
         student.LastSyncedAt = DateTime.Now;
-        student.User.FullName = student.FullName;
-        student.User.IsActive = true;
+        student.User.UserName = studentEmail;
+        student.User.Email = studentEmail;
+        student.User.FullName = source.FullName;
+        student.User.IsActive = student.Status == StudentStatus.Active;
 
-        if (student.CurrentAdvisorId != advisor?.Id)
+        var targetAdvisor = student.Status == StudentStatus.Active ? advisor : null;
+        if (student.CurrentAdvisorId != targetAdvisor?.Id)
         {
             var hadAdvisor = student.CurrentAdvisorId is not null;
-            await ChangeAdvisorAsync(student, advisor, ct);
-            if (hadAdvisor) log.AdvisorChangedCount++;
+            await ChangeAdvisorAsync(student, targetAdvisor, ct);
+            if (hadAdvisor && targetAdvisor is not null) log.AdvisorChangedCount++;
         }
     }
 
-    private Student CreateStudent(ObisStudent source)
+    private static StudentStatus ParseStatus(string? academicStatus)
     {
-        var user = new User
-        {
-            UserName = source.StudentNumber,
-            FullName = $"{source.FirstName} {source.LastName}",
-            Role = UserRole.Student,
-            MustChangePassword = true
-        };
-        // İlk şifre: T.C. kimlik numarası. İlk girişte değiştirilmesi zorunludur.
-        user.PasswordHash = passwordHasher.HashPassword(user, source.NationalId);
-
-        return new Student { StudentNumber = source.StudentNumber, User = user };
+        if (string.Equals(academicStatus, "Mezun", StringComparison.OrdinalIgnoreCase))
+            return StudentStatus.Graduated;
+        if (string.Equals(academicStatus, "Pasif", StringComparison.OrdinalIgnoreCase))
+            return StudentStatus.Passive;
+        return StudentStatus.Active;
     }
 
-    /// <summary>Açık danışman atamasını kapatır ve (varsa) yeni danışman için yeni atama açar.</summary>
     private async Task ChangeAdvisorAsync(Student student, Advisor? newAdvisor, CancellationToken ct)
     {
         var now = DateTime.Now;
@@ -192,9 +294,10 @@ public class ObisSyncService(
 
     private async Task DeactivateAsync(Student student, ObisStudent? source, CancellationToken ct)
     {
-        student.Status = string.Equals(source?.Status, "Mezun", StringComparison.OrdinalIgnoreCase)
+        student.Status = string.Equals(source?.AcademicStatus, "Mezun", StringComparison.OrdinalIgnoreCase)
             ? StudentStatus.Graduated
             : StudentStatus.Passive;
+        student.CanGraduate = false;
         student.LastSyncedAt = DateTime.Now;
         student.User.IsActive = false;
         await ChangeAdvisorAsync(student, null, ct);

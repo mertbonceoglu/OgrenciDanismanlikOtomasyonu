@@ -1,25 +1,22 @@
-﻿@model ErrorViewModel
+@model ErrorViewModel
 @{
-    ViewData["Title"] = "Error";
+    ViewData["Title"] = "Sistem Hatası";
 }
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
-
-@if (Model.ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@Model.RequestId</code>
-    </p>
-}
-
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+<div style="max-width: 560px; margin: 48px auto; text-align: center;">
+    <div class="card-custom" style="padding: 40px 32px;">
+        <h2 style="font-size: 18px; font-weight: 700; color: #0c2344; margin-bottom: 8px;">İşlem Sırasında Bir Hata Oluştu</h2>
+        <p style="color: #64748b; font-size: 13.5px; margin-bottom: 20px;">
+            İsteğiniz işlenirken beklenmeyen bir hata meydana geldi. Lütfen işlemi tekrar deneyiniz.
+        </p>
+        @if (Model.ShowRequestId)
+        {
+            <div style="font-size: 12px; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 8px 12px; margin-bottom: 20px;">
+                <strong>İstek No:</strong> <code>@Model.RequestId</code>
+            </div>
+        }
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="btn-custom btn-primary-custom">
+            Ana Sayfaya Dön
+        </a>
+    </div>
+</div>

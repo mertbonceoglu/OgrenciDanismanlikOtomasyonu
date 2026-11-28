@@ -6,32 +6,30 @@ public class AdvisorDashboardViewModel
 {
     public string AdvisorName { get; set; } = "";
     public string DepartmentName { get; set; } = "";
-    public string? Search { get; set; }
-    public List<AdvisorStudentRow> Students { get; set; } = [];
-    public List<ReminderRow> UpcomingReminders { get; set; } = [];
+    public SystemSetting Setting { get; set; } = new();
 
-    public int TotalCount => Students.Count;
-    public int FormCompletedCount => Students.Count(s => s.FormCompleted);
-    public int FormPendingCount => TotalCount - FormCompletedCount;
+    public int ActiveStudentCount { get; set; }
+    public int FormCompletedCount { get; set; }
+    public int CanGraduateCount { get; set; }
+    public int MeetingCount { get; set; }
+
+    public List<AdvisorClassCountRow> ClassCounts { get; set; } = [];
+    public List<AdvisorRecentMeetingRow> RecentMeetings { get; set; } = [];
 }
 
-public class AdvisorStudentRow
+public class AdvisorClassCountRow
+{
+    public int ClassYear { get; set; }
+    public int StudentCount { get; set; }
+    public int FormCompletedCount { get; set; }
+}
+
+public class AdvisorRecentMeetingRow
 {
     public int Id { get; set; }
-    public string StudentNumber { get; set; } = "";
-    public string FullName { get; set; } = "";
-    public string DepartmentName { get; set; } = "";
-    public int ClassYear { get; set; }
-    public EducationType EducationType { get; set; }
-    public decimal? Gpa { get; set; }
-    public bool FormCompleted { get; set; }
-    public string? PhotoPath { get; set; }
-}
-
-public class ReminderRow
-{
     public int StudentId { get; set; }
     public string StudentName { get; set; } = "";
-    public string Content { get; set; } = "";
-    public DateTime ReminderDate { get; set; }
+    public string StudentNumber { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public DateTime MeetingDate { get; set; }
 }

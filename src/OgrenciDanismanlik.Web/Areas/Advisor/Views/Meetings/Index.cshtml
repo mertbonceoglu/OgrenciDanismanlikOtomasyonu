@@ -1,0 +1,257 @@
+@model List<OgrenciDanismanlik.Web.Entities.AdvisorNote>
+@using OgrenciDanismanlik.Web.Entities
+@using OgrenciDanismanlik.Web.Infrastructure
+@{
+    ViewData["Title"] = "Görüşme Kayıtları";
+    Layout = "_Layout";
+    var students = ViewBag.Students as List<Student> ?? [];
+    int currentAdvisorId = ViewBag.CurrentAdvisorId ?? 0;
+    string? search = ViewBag.Search;
+    AdvisorNoteCategory? selectedCategory = ViewBag.Category as AdvisorNoteCategory?;
+    string? fromDate = ViewBag.FromDate;
+    string? toDate = ViewBag.ToDate;
+    var qs = Context.Request.QueryString.Value ?? "";
+}
+
+<div class="card-custom">
+    <div class="card-header-custom" style="flex-wrap: wrap;">
+        <div>
+            <h2 class="card-title-custom">Danışman Görüşme Kayıtları (@Model.Count)</h2>
+            <div style="font-size: 12px; color: var(--text-muted);">
+                Öğrencilerle yapılan görüşmeleri kaydedebilir, detayını inceleyebilir ve Excel olarak indirebilirsiniz.
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn-custom btn-primary-custom btn-sm-custom" onclick="document.getElementById('modalNewMeeting').classList.add('open')">
+                + Yeni Görüşme Kaydı
+            </button>
+            <a href="@(Url.Action("ExportExcel") + qs)" class="btn-custom btn-primary-custom btn-sm-custom" style="background-color: #15803d;">
+                Excel'e Aktar (.xlsx)
+            </a>
+        </div>
+    </div>
+
+    <form method="get" style="display: grid; grid-template-columns: 1.4fr 180px 145px 145px auto; gap: 10px; align-items: end; margin-bottom: 16px;">
+        <div>
+            <label class="form-label-custom">Ara (Öğrenci / Konu / Not)</label>
+            <input type="text" name="search" value="@search" class="form-control-custom" placeholder="Ara..." />
+        </div>
+        <div>
+            <label class="form-label-custom">Kategori</label>
+            <select name="category" class="form-control-custom">
+                <option value="">Tümü</option>
+                @foreach (var c in Enum.GetValues<AdvisorNoteCategory>())
+                {
+                    <option value="@((int)c)" selected="@(selectedCategory == c)">@c.GetDisplayName()</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="form-label-custom">Başlangıç</label>
+            <input type="date" name="fromDate" value="@fromDate" class="form-control-custom" />
+        </div>
+        <div>
+            <label class="form-label-custom">Bitiş</label>
+            <input type="date" name="toDate" value="@toDate" class="form-control-custom" />
+        </div>
+        <div style="display: flex; gap: 6px;">
+            <button type="submit" class="btn-custom btn-primary-custom btn-sm-custom">Filtrele</button>
+            <a asp-action="Index" class="btn-custom btn-outline-custom btn-sm-custom">Sıfırla</a>
+        </div>
+    </form>
+
+    <div class="table-responsive-custom">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Tarih</th>
+                    <th>Öğrenci</th>
+                    <th>Kategori</th>
+                    <th>Görüşme Konusu</th>
+                    <th>Kısa Özet</th>
+                    <th>Yazan Danışman</th>
+                    <th style="text-align: right;">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 28px;">
+                            Kayıtlı görüşme bulunamadı.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var n in Model)
+                    {
+                        var authorDisplay = string.IsNullOrWhiteSpace(n.AuthorName) ? n.Author.DisplayName : n.AuthorName;
+                        var preview = n.Content.Length > 75 ? n.Content[..75] + "..." : n.Content;
+                        <tr>
+                            <td style="white-space: nowrap;">@n.MeetingDate.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                <strong>@n.Student.FullName</strong>
+                                <div style="font-size: 11px; color: var(--text-muted);">@n.Student.StudentNumber</div>
+                            </td>
+                            <td><span class="badge-custom badge-info">@n.Category.GetDisplayName()</span></td>
+                            <td><strong>@(string.IsNullOrWhiteSpace(n.Subject) ? "-" : n.Subject)</strong></td>
+                            <td style="font-size: 12.5px; color: var(--text-secondary);">@preview</td>
+                            <td style="font-size: 12px;">@authorDisplay</td>
+                            <td style="text-align: right; white-space: nowrap;">
+                                <button type="button" class="btn-custom btn-outline-custom btn-sm-custom"
+                                        data-id="@n.Id"
+                                        data-student="@n.Student.FullName (@n.Student.StudentNumber)"
+                                        data-cat="@((int)n.Category)"
+                                        data-catname="@n.Category.GetDisplayName()"
+                                        data-subj="@n.Subject"
+                                        data-mdate="@n.MeetingDate.ToString("yyyy-MM-ddTHH:mm")"
+                                        data-mdatedisp="@n.MeetingDate.ToString("dd.MM.yyyy HH:mm")"
+                                        data-content="@n.Content"
+                                        data-author="@authorDisplay"
+                                        data-canedit="@(n.AuthorId == currentAdvisorId ? "true" : "false")"
+                                        onclick="openMeetingDetailModal(this)">
+                                    İncele
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Yeni Görüşme Kaydı Ekle -->
+<div class="su-modal-backdrop" id="modalNewMeeting" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="su-modal" style="max-width: 520px;">
+        <div class="su-modal-header">
+            <strong style="color: var(--su-navy);">Yeni Görüşme Kaydı Ekle</strong>
+            <button type="button" class="su-modal-close" onclick="document.getElementById('modalNewMeeting').classList.remove('open')">&times;</button>
+        </div>
+
+        <form asp-area="Advisor" asp-controller="Meetings" asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Öğrenci Seçiniz *</label>
+                <select name="studentId" class="form-control-custom" required>
+                    <option value="">-- Öğrenci Seçin --</option>
+                    @foreach (var s in students)
+                    {
+                        <option value="@s.Id">@s.FullName (@s.StudentNumber)</option>
+                    }
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Kategori</label>
+                    <select name="category" class="form-control-custom" asp-items="Html.GetEnumSelectList<AdvisorNoteCategory>()"></select>
+                </div>
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Görüşme Tarihi</label>
+                    <input type="datetime-local" name="meetingDate" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" class="form-control-custom" />
+                </div>
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Görüşme Konusu *</label>
+                <input type="text" name="subject" class="form-control-custom" placeholder="Örn: Burs bilgilendirme, devamsızlık..." required />
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Görüşme Özeti / Kısa Bilgi *</label>
+                <textarea name="content" rows="4" class="form-control-custom" placeholder="Görüşmede konuşulan özet bilgileri yazınız..." required></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+                <button type="button" class="btn-custom btn-outline-custom" onclick="document.getElementById('modalNewMeeting').classList.remove('open')">İptal</button>
+                <button type="submit" class="btn-custom btn-primary-custom">Görüşmeyi Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Görüşme Detayı & Düzenleme (Sayfa değişmeden aynı ekranda açılır) -->
+<div class="su-modal-backdrop" id="modalMeetingDetail" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="su-modal" style="max-width: 540px;">
+        <div class="su-modal-header">
+            <strong style="color: var(--su-navy);">Görüşme Kaydı Detayı</strong>
+            <button type="button" class="su-modal-close" onclick="document.getElementById('modalMeetingDetail').classList.remove('open')">&times;</button>
+        </div>
+
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px;">
+            <div><strong>Öğrenci:</strong> <span id="mdStudent"></span></div>
+            <div style="margin-top: 3px;"><strong>Notu Yazan Danışman:</strong> <span id="mdAuthor"></span> • <span id="mdDateDisp"></span></div>
+        </div>
+
+        <form asp-area="Advisor" asp-controller="Meetings" asp-action="Edit" method="post" id="mdEditForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="mdId" />
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Kategori</label>
+                    <select name="category" id="mdCategory" class="form-control-custom" asp-items="Html.GetEnumSelectList<AdvisorNoteCategory>()"></select>
+                </div>
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Görüşme Tarihi</label>
+                    <input type="datetime-local" name="meetingDate" id="mdDate" class="form-control-custom" />
+                </div>
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Görüşme Konusu</label>
+                <input type="text" name="subject" id="mdSubject" class="form-control-custom" required />
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label-custom">Görüşme Özeti / Notu</label>
+                <textarea name="content" id="mdContent" rows="4" class="form-control-custom" required></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px;">
+                <div id="mdDeleteWrapper">
+                    <button type="submit" formaction="@Url.Action("Delete")" class="btn-custom btn-outline-custom btn-sm-custom" style="color: var(--status-red-text);" onclick="return confirm('Bu görüşme kaydını silmek istediğinize emin misiniz?');">
+                        Kaydı Sil
+                    </button>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn-custom btn-outline-custom" onclick="document.getElementById('modalMeetingDetail').classList.remove('open')">Kapat</button>
+                    <button type="submit" id="mdSaveBtn" class="btn-custom btn-primary-custom">Değişiklikleri Kaydet</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openMeetingDetailModal(btn) {
+        const canEdit = btn.getAttribute('data-canedit') === 'true';
+        document.getElementById('mdId').value = btn.getAttribute('data-id');
+        document.getElementById('mdStudent').textContent = btn.getAttribute('data-student');
+        document.getElementById('mdAuthor').textContent = btn.getAttribute('data-author');
+        document.getElementById('mdDateDisp').textContent = btn.getAttribute('data-mdatedisp');
+
+        const cat = document.getElementById('mdCategory');
+        const dateInp = document.getElementById('mdDate');
+        const subj = document.getElementById('mdSubject');
+        const cont = document.getElementById('mdContent');
+
+        cat.value = btn.getAttribute('data-cat');
+        dateInp.value = btn.getAttribute('data-mdate');
+        subj.value = btn.getAttribute('data-subj');
+        cont.value = btn.getAttribute('data-content');
+
+        cat.disabled = !canEdit;
+        dateInp.disabled = !canEdit;
+        subj.readOnly = !canEdit;
+        cont.readOnly = !canEdit;
+        document.getElementById('mdSaveBtn').style.display = canEdit ? 'inline-flex' : 'none';
+        document.getElementById('mdDeleteWrapper').style.display = canEdit ? 'block' : 'none';
+
+        document.getElementById('modalMeetingDetail').classList.add('open');
+    }
+</script>

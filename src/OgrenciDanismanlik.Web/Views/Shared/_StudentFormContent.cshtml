@@ -1,0 +1,189 @@
+@model OgrenciDanismanlik.Web.Entities.Student
+@using OgrenciDanismanlik.Web.Entities
+@using OgrenciDanismanlik.Web.Infrastructure
+@{
+    var mother = Model.Parents.FirstOrDefault(p => p.ParentType == ParentType.Mother);
+    var father = Model.Parents.FirstOrDefault(p => p.ParentType == ParentType.Father);
+    var wt = Model.FamilyInfo?.WorkType ?? (Model.FamilyInfo?.IsWorking == true ? StudentWorkType.PartTime : StudentWorkType.None);
+    decimal otherAmt = (Model.FamilyInfo?.ReceivesOtherScholarship == true ? Model.FamilyInfo.OtherScholarshipAmount ?? 0m : 0m)
+        + Model.OtherScholarships.Sum(g => g.MonthlyAmount);
+    bool hasOtherGrant = (Model.FamilyInfo?.ReceivesOtherScholarship ?? false) || otherAmt > 0;
+}
+
+<div class="card-custom print-form-card">
+    <!-- 1. Kişisel Bilgiler -->
+    <div class="print-section">
+        <div class="form-sec-heading">1. Kişisel ve İletişim Bilgileri</div>
+        <table class="obis-kv-table">
+            <tbody>
+                <tr>
+                    <th>Cep Telefonu:</th>
+                    <td>@(Model.PersonalInfo?.Phone ?? "-")</td>
+                    <th>E-posta:</th>
+                    <td>@(Model.PersonalInfo?.Email ?? "-")</td>
+                </tr>
+                <tr>
+                    <th>Doğum Yeri / Tarihi:</th>
+                    <td>@(Model.PersonalInfo?.BirthPlace ?? "-") / @(Model.PersonalInfo?.BirthDate?.ToString("dd.MM.yyyy") ?? "-")</td>
+                    <th>Kan Grubu:</th>
+                    <td>@(Model.PersonalInfo?.BloodType?.GetDisplayName() ?? "-")</td>
+                </tr>
+                <tr>
+                    <th>Barınma Türü:</th>
+                    <td>@(Model.PersonalInfo?.HousingType?.GetDisplayName() ?? "-") @(Model.PersonalInfo?.HousingType == HousingType.Other ? $"({Model.PersonalInfo.HousingTypeOther})" : "")</td>
+                    <th>Önceki Okul (Lise):</th>
+                    <td>@(Model.PersonalInfo?.PreviousSchool ?? "-")</td>
+                </tr>
+                <tr>
+                    <th>İkamet Adresi:</th>
+                    <td colspan="3">@(Model.PersonalInfo?.Address ?? "-")</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 2. Sağlık ve Özel Durum -->
+    <div class="print-section">
+        <div class="form-sec-heading">2. Sağlık ve Özel Durum (Resmi ve Raporsuz Beyanlar)</div>
+        <table class="obis-kv-table">
+            <tbody>
+                <tr>
+                    <th>Resmi Engel Raporu:</th>
+                    <td>@(Model.HealthInfo?.HasDisability == true ? $"Var (%{Model.HealthInfo.DisabilityPercentage}) - {Model.HealthInfo.DisabilityDescription}" : "Yok")</td>
+                    <th>Raporsuz Özel Durum:</th>
+                    <td>
+                        @if (Model.HealthInfo?.HasNonReportedIssue == true)
+                        {
+                            <span style="color: #92400e; font-weight: 600;">Var: @Model.HealthInfo.NonReportedIssueDescription</span>
+                        }
+                        else
+                        {
+                            <span>Yok</span>
+                        }
+                    </td>
+                </tr>
+                <tr>
+                    <th>Kronik Hastalık:</th>
+                    <td>@(Model.HealthInfo?.HasChronicIllness == true ? $"Var ({Model.HealthInfo.ChronicIllnessDescription})" : "Yok")</td>
+                    <th>Şehit / Gazi Yakını:</th>
+                    <td>@(Model.HealthInfo?.IsMartyrOrVeteranChild == true ? "Evet" : "Hayır")</td>
+                </tr>
+                <tr>
+                    <th>Yetiştirme Yurdu:</th>
+                    <td>@(Model.HealthInfo?.StayedInOrphanage == true ? "Evet" : "Hayır")</td>
+                    <th>Afetzede / Milli Sporcu:</th>
+                    <td>
+                        Afetzede: <strong>@(Model.HealthInfo?.IsDisasterVictim == true ? "Evet" : "Hayır")</strong> •
+                        Milli Sporcu: <strong>@(Model.HealthInfo?.IsNationalAthlete == true ? "Evet" : "Hayır")</strong>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 3. Anne ve Baba Bilgileri -->
+    <div class="print-section">
+        <div class="form-sec-heading">3. Anne ve Baba Bilgileri</div>
+        <div class="table-responsive-custom">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Yakınlık</th>
+                        <th>Adı Soyadı</th>
+                        <th>Telefon</th>
+                        <th>Çalışma / Meslek</th>
+                        <th>Öğrenim</th>
+                        <th>Sosyal Güvence</th>
+                        <th>Gelir</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var (label, parent) in new[] { ("Anne", mother), ("Baba", father) })
+                    {
+                        var workText = parent is null || !parent.IsAlive
+                            ? "-"
+                            : parent.EmploymentStatus == ParentEmploymentStatus.Working
+                                ? $"Çalışıyor — {parent.Occupation ?? "-"} {(string.IsNullOrEmpty(parent.Workplace) ? "" : $"({parent.Workplace})")}"
+                                : (parent.EmploymentStatus?.GetDisplayName() ?? "-");
+                        <tr>
+                            <td><strong>@label</strong></td>
+                            <td>@(parent?.FullName ?? "-")</td>
+                            <td>@(parent?.Phone ?? "-")</td>
+                            <td>@workText</td>
+                            <td>@(parent?.EducationLevel?.GetDisplayName() ?? "-")</td>
+                            <td>@(parent?.HasSocialSecurity == true ? "Var" : parent?.HasSocialSecurity == false ? "Yok" : "-")</td>
+                            <td>@(parent?.MonthlyIncome.HasValue == true ? $"{parent.MonthlyIncome:C2}" : "-")</td>
+                            <td>@(parent?.IsAlive == true ? "Sağ" : parent != null ? $"{parent.DeathYear} (Vefat)" : "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 4. Aile ve Ekonomik Durum -->
+    <div class="print-section">
+        <div class="form-sec-heading">4. Aile, Kardeşler ve Sosyoekonomik Durum</div>
+        <table class="obis-kv-table">
+            <tbody>
+                <tr>
+                    <th>Anne-Baba Durumu:</th>
+                    <td>@(Model.FamilyInfo?.ParentsMaritalStatus?.GetDisplayName() ?? "-")</td>
+                    <th>Aile Aylık Geliri:</th>
+                    <td>@(Model.FamilyInfo?.FamilyMonthlyIncome.HasValue == true ? $"{Model.FamilyInfo.FamilyMonthlyIncome:C2}" : "-")</td>
+                </tr>
+                <tr>
+                    <th>Ailenin Yaşadığı İl:</th>
+                    <td><strong>@(Model.FamilyInfo?.FamilyCity ?? "-")</strong></td>
+                    <th>Ailenin Oturduğu Ev:</th>
+                    <td>@(Model.FamilyInfo?.FamilyHousingType?.GetDisplayName() ?? "-")</td>
+                </tr>
+                <tr>
+                    <th>Sahip Olunan Mülkler:</th>
+                    <td>@(Model.FamilyInfo?.FamilyAssets.GetDisplayName() ?? "Yok")</td>
+                    <th>Ailede Engelli Birey:</th>
+                    <td>
+                        @(Model.FamilyInfo?.DisabledFamilyMembers.GetDisplayName() ?? "Yok")
+                        @(string.IsNullOrEmpty(Model.FamilyInfo?.DisabledSiblingNote) ? "" : $"({Model.FamilyInfo.DisabledSiblingNote})")
+                    </td>
+                </tr>
+                <tr>
+                    <th>Aile Adres ve Tel:</th>
+                    <td colspan="3">@(Model.FamilyInfo?.FamilyAddress ?? "-") • Tel: @(Model.FamilyInfo?.FamilyPhone ?? "-")</td>
+                </tr>
+                <tr>
+                    <th>Kardeş Dağılımı:</th>
+                    <td colspan="3">
+                        İlk/Orta: <strong>@(Model.FamilyInfo?.SiblingsInPrimaryOrMiddleSchool ?? 0)</strong> |
+                        Lise: <strong>@(Model.FamilyInfo?.SiblingsInHighSchool ?? 0)</strong> |
+                        Üniv. (Kent İçi): <strong>@(Model.FamilyInfo?.SiblingsInUniversityInCity ?? 0)</strong> |
+                        Üniv. (Kent Dışı): <strong>@(Model.FamilyInfo?.SiblingsInUniversityOutOfCity ?? 0)</strong> |
+                        Toplam: <strong>@(Model.FamilyInfo?.TotalSiblings ?? 0)</strong>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Burs / Kredi / Çalışma:</th>
+                    <td colspan="3">
+                        KYK Bursu: <strong>@(Model.FamilyInfo?.ReceivesKykScholarship == true ? $"Evet ({Model.FamilyInfo.KykScholarshipAmount:C2})" : "Hayır")</strong> |
+                        KYK Kredisi: <strong>@(Model.FamilyInfo?.HasStudentLoan == true ? $"Evet ({Model.FamilyInfo.StudentLoanAmount:C2})" : "Hayır")</strong> |
+                        Diğer Kurum Bursu: <strong>@(hasOtherGrant ? $"Evet ({otherAmt:C2})" : "Hayır")</strong> |
+                        Çalışma: <strong>@wt.GetDisplayName()@(wt != StudentWorkType.None ? $" ({Model.FamilyInfo?.WorkIncome:C2})" : "")</strong>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="print-declaration-box">
+        <div>
+            "Yukarıda yer alan bilgilerin tarafımdan doğru ve eksiksiz olarak doldurulduğunu beyan ederim."
+            <div style="color: var(--text-muted); margin-top: 3px;">
+                Beyan Tarihi: @(Model.FormCompletedAt?.ToString("dd.MM.yyyy HH:mm") ?? "Henüz Onaylanmadı")
+            </div>
+        </div>
+        <div class="only-print print-signature-area">
+            <span>Öğrenci İmzası</span>
+        </div>
+    </div>
+</div>
