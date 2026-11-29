@@ -1,6 +1,6 @@
 # Öğrenci Danışmanlık Otomasyonu
 
-Selçuk Üniversitesi Teknoloji Fakültesi Bilgisayar Mühendisliği bölümü için geliştirilmiş öğrenci danışmanlık, bilgi formu (`TF-ÖİŞL-13`) ve burs puanlama otomasyonudur.
+Selçuk Üniversitesi Teknoloji Fakültesi Bilgisayar Mühendisliği bölümü için geliştirilmiş öğrenci danışmanlık otomasyonudur.
 
 ## Klasör Yapısı
 
@@ -9,6 +9,14 @@ Selçuk Üniversitesi Teknoloji Fakültesi Bilgisayar Mühendisliği bölümü i
 - `baslat.bat` — Windows üzerinde projeyi tek tıkla başlatan betik.
 - `docker-compose.yml` — SQL Server ve uygulamayı konteyner olarak çalıştırmak için Docker Compose yapılandırması.
 - `OgrenciDanismanlik.slnx` — Visual Studio / .NET çözüm dosyası.
+
+## Web Servisleri ve Veri Akışı
+
+Öğrenci, danışman ve şifre bilgileri otomasyon içinde elle oluşturulmaz; okulun OBİS/SSO sistemini taklit eden harici `OgrenciDanismanlik.MockObisApi` servisinden JSON olarak çekilir *(servis kapalıysa dahili yedek devreye girer)*:
+
+- **Danışman Listesi:** Bölüm koduyla bölümdeki danışmanları getirir (`GET /danismanlik/api/departments/331100/advisors`).
+- **Öğrenci Listesi:** Danışman sicil numarasıyla bağlı öğrencileri getirir (`GET /danismanlik/api/advisors/10001/students`).
+- **Kimlik Doğrulama:** Kurumsal e-posta ve şifre kontrolü sonucu yalnızca `true / false` döner (`POST /danismanlik/api/auth/verify`).
 
 ## Nasıl Başlatılır?
 
