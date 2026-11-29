@@ -16,7 +16,7 @@ echo (Sunucu hazir olunca tarayiciniz tek sekme olarak otomatik acilacaktir.)
 echo (Kapatmak icin Ctrl+C yapabilir veya pencereyi kapatabilirsiniz.)
 echo.
 
-start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 40;$i++){ try { $null=Invoke-WebRequest 'http://localhost:5173/danismanlik/Account/Login' -UseBasicParsing -TimeoutSec 1; Start-Process 'http://localhost:5173/danismanlik'; break } catch { Start-Sleep -Milliseconds 500 } }"
+start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 180;$i++){ try { $null=Invoke-WebRequest 'http://localhost:5173/danismanlik/Account/Login' -UseBasicParsing -TimeoutSec 1; Start-Process 'http://localhost:5173/danismanlik'; break } catch { Start-Sleep -Milliseconds 500 } }"
 
 dotnet run --project "%~dp0src\OgrenciDanismanlik.Web" --launch-profile http
 
